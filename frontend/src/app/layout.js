@@ -1,5 +1,8 @@
+
 import { Geist, Geist_Mono } from "next/font/google";
 import { getSiteOrigin } from "@/lib/site-origin";
+import { AuthProvider } from "@/components/providers/auth-provider.jsx";
+import "@/styles/tokens.css";
 import "@/styles/global.css";
 
 const geistSans = Geist({
@@ -39,7 +42,9 @@ export default function RootLayout({ children }) {
       data-scroll-behavior="smooth"
       suppressHydrationWarning
     >
-      <body>{children}</body>
+      <body>
+        <AuthProvider>{children}</AuthProvider>
+      </body>
     </html>
   );
 }

@@ -7,6 +7,25 @@ const {
   verifyRefreshToken,
   verifyAccessToken,
 } = require('../utils/auth');
+const { sendEmail } = require('./email.service');
+
+const crypto = require('node:crypto');
+
+const RESET_TOKEN_TTL_MS = 30 * 60 * 1000; // 30 minutes
+const passwordResetTokens = new Map(); // tokenHash -> { tokenHash, userId, expiresAt, usedAt }
+
+function hashResetToken(rawToken) {
+  return crypto.createHash('sha256').update(String(rawToken)).digest('hex');
+}
+
+function revokeUserResetTokens(userId) {
+  const now = new Date();
+  for (const [hash, entry] of passwordResetTokens.entries()) {
+    if (entry.userId === userId && !entry.usedAt) {
+      passwordResetTokens.set(hash, { ...entry, usedAt: now });
+    }
+  }
+}
 
 function splitFullName(input) {
   if (input.firstName && input.lastName) {
@@ -51,6 +70,88 @@ function buildTokenPair(user) {
     accessToken: signAccessToken(tokenPayload),
     refreshToken: signRefreshToken(tokenPayload),
   };
+}
+
+async function requestPasswordReset({ email }) {
+  const normalizedEmail = String(email).trim().toLowerCase();
+
+  const user = await prisma.user.findUnique({
+    where: { email: normalizedEmail },
+    select: {
+      id: true,
+      email: true,
+      firstName: true,
+      isActive: true,
+    },
+  });
+
+  if (!user || !user.isActive) {
+    return { resetToken: null };
+  }
+
+  revokeUserResetTokens(user.id);
+
+  const rawToken = crypto.randomBytes(32).toString('hex');
+  const tokenHash = hashResetToken(rawToken);
+  const expiresAt = new Date(Date.now() + RESET_TOKEN_TTL_MS);
+
+  passwordResetTokens.set(tokenHash, {
+    tokenHash,
+    userId: user.id,
+    expiresAt,
+    usedAt: null,
+  });
+
+  const resetUrl = `${process.env.FRONTEND_URL || 'http://localhost:3000'}/reset-password?token=${rawToken}`;
+
+  await sendEmail({
+    to: user.email,
+    subject: 'Reset your Lurnexa password',
+    heading: 'Password Reset Request',
+    bodyHtml: `<p>Hello ${user.firstName || 'there'},</p><p>We received a request to reset your password. This link expires in 30 minutes.</p><p>Token: <code>${rawToken}</code></p>`,
+    ctaLabel: 'Reset Password',
+    ctaUrl: resetUrl,
+  });
+
+  const isNonProd = (process.env.NODE_ENV || 'development') !== 'production';
+  return {
+    resetToken: isNonProd ? rawToken : null,
+  };
+}
+
+async function resetPasswordWithToken({ token, password }) {
+  const tokenHash = hashResetToken(token);
+  const entry = passwordResetTokens.get(tokenHash);
+
+  if (!entry || entry.usedAt || new Date(entry.expiresAt) <= new Date()) {
+    const err = new Error('Invalid, expired, or already used reset token');
+    err.statusCode = 400;
+    throw err;
+  }
+
+  const targetUser = await prisma.user.findUnique({
+    where: { id: entry.userId },
+    select: { id: true, isActive: true },
+  });
+
+  if (!targetUser || !targetUser.isActive) {
+    const err = new Error('User account is inactive or not found');
+    err.statusCode = 400;
+    throw err;
+  }
+
+  const newPasswordHash = await hashPassword(password);
+
+  await prisma.user.update({
+    where: { id: entry.userId },
+    data: { password: newPasswordHash },
+  });
+
+  passwordResetTokens.set(tokenHash, {
+    ...entry,
+    usedAt: new Date(),
+  });
+  revokeUserResetTokens(entry.userId);
 }
 
 async function registerUser(payload) {
@@ -291,4 +392,6 @@ module.exports = {
   refreshSession,
   logoutSession,
   getCurrentUser,
+  requestPasswordReset,
+  resetPasswordWithToken,
 };

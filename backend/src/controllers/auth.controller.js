@@ -1,12 +1,21 @@
 const { asyncHandler } = require('../utils');
 const { setAuthCookies, clearAuthCookies } = require('../utils/auth');
-const { registerSchema, loginSchema, refreshSchema } = require('../validators/auth.validator');
+const {
+  registerSchema,
+  loginSchema,
+  refreshSchema,
+  forgotPasswordSchema,
+  resetPasswordSchema,
+} = require('../validators/auth.validator');
+
 const {
   registerUser,
   loginUser,
   refreshSession,
   logoutSession,
   getCurrentUser,
+  requestPasswordReset,
+  resetPasswordWithToken,
 } = require('../services/auth.service');
 
 function extractCookie(req, name) {
@@ -38,6 +47,49 @@ function extractAccessToken(req) {
 
   return null;
 }
+
+const forgotPassword = asyncHandler(async (req, res) => {
+  const parsed = forgotPasswordSchema.safeParse(req.body);
+  if (!parsed.success) {
+    return res.status(400).json({
+      success: false,
+      data: null,
+      message: 'Validation failed',
+      errors: parsed.error.flatten().fieldErrors,
+    });
+  }
+
+  const result = await requestPasswordReset(parsed.data);
+
+  return res.status(200).json({
+    success: true,
+    data: result.resetToken ? { resetToken: result.resetToken } : null,
+    message: 'If an account with that email exists, a password reset link has been sent',
+    errors: null,
+  });
+});
+
+const resetPassword = asyncHandler(async (req, res) => {
+  const parsed = resetPasswordSchema.safeParse(req.body);
+  if (!parsed.success) {
+    return res.status(400).json({
+      success: false,
+      data: null,
+      message: 'Validation failed',
+      errors: parsed.error.flatten().fieldErrors,
+    });
+  }
+
+  await resetPasswordWithToken(parsed.data);
+  clearAuthCookies(res);
+
+  return res.status(200).json({
+    success: true,
+    data: null,
+    message: 'Password has been reset successfully. Please sign in again.',
+    errors: null,
+  });
+});
 
 const register = asyncHandler(async (req, res) => {
   const parsed = registerSchema.safeParse(req.body);
@@ -139,4 +191,6 @@ module.exports = {
   refresh,
   logout,
   me,
+  forgotPassword,
+  resetPassword,
 };

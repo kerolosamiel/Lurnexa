@@ -6,6 +6,8 @@ const swaggerUi = require('swagger-ui-express');
 const { swaggerSpec } = require('./config/swagger');
 const authRoutes = require('./routes/auth.routes');
 const emailRoutes = require('./routes/email.routes');
+const userRoutes = require('./routes/user.routes');
+const adminUserRoutes = require('./routes/adminUser.routes');
 
 const app = express();
 
@@ -22,16 +24,11 @@ app.get('/docs.json', (req, res) => {
 
 app.use('/auth', authRoutes);
 app.use('/emails', emailRoutes);
+app.use('/users', userRoutes);
+app.use('/admin', adminUserRoutes);
 
 // routes mount point
 app.use(notFoundHandler);
 app.use(errorHandler);
-
-// app.get('/', (req, res) => {
-//   res.status(200).json({
-//     success: true,
-//     message: 'Lurnexa API is running (JavaScript)',
-//   });
-// });
 
 module.exports = app;

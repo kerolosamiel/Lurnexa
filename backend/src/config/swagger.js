@@ -274,6 +274,94 @@ const swaggerDefinition = {
         },
       },
     },
+    '/auth/forgot-password': {
+      post: {
+        tags: ['Auth'],
+        summary: 'Request a password reset token without user enumeration',
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                required: ['email'],
+                properties: {
+                  email: { type: 'string', format: 'email', example: 'doctor@lurnexa.test' },
+                },
+              },
+            },
+          },
+        },
+        responses: {
+          200: {
+            description: 'Neutral confirmation response',
+            content: {
+              'application/json': {
+                example: {
+                  success: true,
+                  data: { resetToken: 'sample-reset-token' },
+                  message:
+                    'If an account with that email exists, a password reset link has been sent',
+                  errors: null,
+                },
+              },
+            },
+          },
+          400: {
+            description: 'Validation failed',
+            content: {
+              'application/json': {
+                schema: { $ref: '#/components/schemas/ErrorResponse' },
+              },
+            },
+          },
+        },
+      },
+    },
+    '/auth/reset-password': {
+      post: {
+        tags: ['Auth'],
+        summary: 'Reset user password using a single-use non-expired token and revoke sessions',
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                required: ['token', 'password'],
+                properties: {
+                  token: { type: 'string', example: 'reset-token-hex' },
+                  password: { type: 'string', format: 'password', example: 'NewPassword456' },
+                },
+              },
+            },
+          },
+        },
+        responses: {
+          200: {
+            description: 'Password reset successfully',
+            content: {
+              'application/json': {
+                example: {
+                  success: true,
+                  data: null,
+                  message: 'Password has been reset successfully. Please sign in again.',
+                  errors: null,
+                },
+              },
+            },
+          },
+          400: {
+            description: 'Invalid, expired, or already used reset token or validation failed',
+            content: {
+              'application/json': {
+                schema: { $ref: '#/components/schemas/ErrorResponse' },
+              },
+            },
+          },
+        },
+      },
+    },
     '/auth/me': {
       get: {
         tags: ['Auth'],
@@ -407,6 +495,285 @@ const swaggerDefinition = {
           },
           404: {
             description: 'Email preview is disabled in production',
+            content: {
+              'application/json': {
+                schema: { $ref: '#/components/schemas/ErrorResponse' },
+              },
+            },
+          },
+        },
+      },
+    },
+    '/users/me': {
+      patch: {
+        tags: ['Users'],
+        summary: 'Update authenticated user profile fields (firstName, lastName, email)',
+        security: [{ cookieAuth: [] }, { bearerAuth: [] }],
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  firstName: { type: 'string', example: 'Kerolos' },
+                  lastName: { type: 'string', nullable: true, example: 'Amiel' },
+                  email: { type: 'string', format: 'email', example: 'kerolos@lurnexa.test' },
+                },
+              },
+            },
+          },
+        },
+        responses: {
+          200: {
+            description: 'Profile updated successfully',
+            content: {
+              'application/json': {
+                example: {
+                  success: true,
+                  data: {
+                    user: {
+                      id: 1,
+                      firstName: 'Kerolos',
+                      lastName: 'Amiel',
+                      name: 'Kerolos Amiel',
+                      email: 'kerolos@lurnexa.test',
+                      role: 'Customer',
+                    },
+                  },
+                  message: 'Profile updated successfully',
+                  errors: null,
+                },
+              },
+            },
+          },
+          400: {
+            description: 'Validation failed',
+            content: {
+              'application/json': {
+                schema: { $ref: '#/components/schemas/ErrorResponse' },
+              },
+            },
+          },
+          401: {
+            description: 'Authentication required',
+            content: {
+              'application/json': {
+                schema: { $ref: '#/components/schemas/ErrorResponse' },
+              },
+            },
+          },
+          409: {
+            description: 'Email is already in use',
+            content: {
+              'application/json': {
+                schema: { $ref: '#/components/schemas/ErrorResponse' },
+              },
+            },
+          },
+        },
+      },
+    },
+    '/users/me/password': {
+      patch: {
+        tags: ['Users'],
+        summary: 'Change authenticated user password after verifying current password',
+        security: [{ cookieAuth: [] }, { bearerAuth: [] }],
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                required: ['currentPassword', 'newPassword'],
+                properties: {
+                  currentPassword: {
+                    type: 'string',
+                    format: 'password',
+                    example: 'OldPassword123',
+                  },
+                  newPassword: { type: 'string', format: 'password', example: 'NewPassword456' },
+                },
+              },
+            },
+          },
+        },
+        responses: {
+          200: {
+            description: 'Password changed successfully',
+            content: {
+              'application/json': {
+                example: {
+                  success: true,
+                  data: null,
+                  message: 'Password changed successfully. Please sign in again.',
+                  errors: null,
+                },
+              },
+            },
+          },
+          400: {
+            description: 'Current password is incorrect or validation failed',
+            content: {
+              'application/json': {
+                schema: { $ref: '#/components/schemas/ErrorResponse' },
+              },
+            },
+          },
+          401: {
+            description: 'Authentication required',
+            content: {
+              'application/json': {
+                schema: { $ref: '#/components/schemas/ErrorResponse' },
+              },
+            },
+          },
+        },
+      },
+    },
+    '/admin/users': {
+      get: {
+        tags: ['Admin Users'],
+        summary:
+          'List users with search, role filter, active filter, and pagination (StoreOwner only)',
+        security: [{ cookieAuth: [] }, { bearerAuth: [] }],
+        parameters: [
+          { in: 'query', name: 'search', schema: { type: 'string' }, example: 'doctor' },
+          { in: 'query', name: 'role', schema: { type: 'string' }, example: 'Customer' },
+          { in: 'query', name: 'isActive', schema: { type: 'boolean' }, example: true },
+          { in: 'query', name: 'page', schema: { type: 'integer', default: 1 } },
+          { in: 'query', name: 'limit', schema: { type: 'integer', default: 10 } },
+        ],
+        responses: {
+          200: {
+            description: 'Paginated users list',
+            content: {
+              'application/json': {
+                example: {
+                  success: true,
+                  data: {
+                    users: [
+                      {
+                        id: 1,
+                        firstName: 'Kerolos',
+                        lastName: 'Samiel',
+                        fullName: 'Kerolos Samiel',
+                        email: 'doctor@lurnexa.test',
+                        role: 'StoreOwner',
+                        roleId: 2,
+                        isActive: true,
+                      },
+                    ],
+                    pagination: {
+                      page: 1,
+                      limit: 10,
+                      total: 1,
+                      totalPages: 1,
+                    },
+                  },
+                  message: 'Users fetched successfully',
+                  errors: null,
+                },
+              },
+            },
+          },
+          401: {
+            description: 'Authentication required',
+            content: {
+              'application/json': {
+                schema: { $ref: '#/components/schemas/ErrorResponse' },
+              },
+            },
+          },
+          403: {
+            description: 'Forbidden: StoreOwner role required',
+            content: {
+              'application/json': {
+                schema: { $ref: '#/components/schemas/ErrorResponse' },
+              },
+            },
+          },
+        },
+      },
+      post: {
+        tags: ['Admin Users'],
+        summary:
+          'Create a staff user (StoreOwner or OrdersAdmin) and email temporary password (StoreOwner only)',
+        security: [{ cookieAuth: [] }, { bearerAuth: [] }],
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                required: ['email', 'role'],
+                properties: {
+                  firstName: { type: 'string', example: 'Ebrahim' },
+                  lastName: { type: 'string', nullable: true, example: 'Mahmoud' },
+                  name: { type: 'string', example: 'Ebrahim Mahmoud' },
+                  email: { type: 'string', format: 'email', example: 'ebrahim.staff@lurnexa.test' },
+                  role: {
+                    type: 'string',
+                    enum: ['StoreOwner', 'OrdersAdmin'],
+                    example: 'OrdersAdmin',
+                  },
+                },
+              },
+            },
+          },
+        },
+        responses: {
+          201: {
+            description: 'Staff user created and temporary password email sent',
+            content: {
+              'application/json': {
+                example: {
+                  success: true,
+                  data: {
+                    user: {
+                      id: 5,
+                      firstName: 'Ebrahim',
+                      lastName: 'Mahmoud',
+                      fullName: 'Ebrahim Mahmoud',
+                      email: 'ebrahim.staff@lurnexa.test',
+                      role: 'OrdersAdmin',
+                      roleId: 3,
+                      isActive: true,
+                    },
+                    temporaryPassword: 'Lnx#Sample9A',
+                  },
+                  message: 'Staff user created successfully and temporary password email sent',
+                  errors: null,
+                },
+              },
+            },
+          },
+          400: {
+            description: 'Validation failed (invalid role or missing fields)',
+            content: {
+              'application/json': {
+                schema: { $ref: '#/components/schemas/ErrorResponse' },
+              },
+            },
+          },
+          401: {
+            description: 'Authentication required',
+            content: {
+              'application/json': {
+                schema: { $ref: '#/components/schemas/ErrorResponse' },
+              },
+            },
+          },
+          403: {
+            description: 'Forbidden: StoreOwner role required',
+            content: {
+              'application/json': {
+                schema: { $ref: '#/components/schemas/ErrorResponse' },
+              },
+            },
+          },
+          409: {
+            description: 'Email is already registered',
             content: {
               'application/json': {
                 schema: { $ref: '#/components/schemas/ErrorResponse' },
