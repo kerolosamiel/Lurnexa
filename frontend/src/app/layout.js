@@ -3,8 +3,10 @@ import { Geist, Geist_Mono } from "next/font/google";
 import Footer from "@/components/layout/Footer";
 import Header from "@/components/layout/Header";
 import RouteAwareHeader from "@/components/layout/RouteAwareHeader";
+import { AuthProvider } from "@/components/providers/auth-provider.jsx";
 import { getSiteOrigin } from "@/lib/site-origin";
 import { categories } from "./category/categories";
+import "@/styles/tokens.css";
 import "@/styles/global.css";
 
 const geistSans = Geist({
@@ -45,13 +47,15 @@ export default function RootLayout({ children }) {
       suppressHydrationWarning
     >
       <body className="flex min-h-dvh flex-col">
-        <Suspense
-          fallback={<Header categories={categories} cartCount={null} />}
-        >
-          <RouteAwareHeader categories={categories} cartCount={null} />
-        </Suspense>
-        <div className="flex-1">{children}</div>
-        <Footer categories={categories} productsHref="/products" />
+        <AuthProvider>
+          <Suspense
+            fallback={<Header categories={categories} cartCount={null} />}
+          >
+            <RouteAwareHeader categories={categories} cartCount={null} />
+          </Suspense>
+          <div className="flex-1">{children}</div>
+          <Footer categories={categories} productsHref="/products" />
+        </AuthProvider>
       </body>
     </html>
   );

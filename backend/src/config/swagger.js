@@ -631,6 +631,158 @@ const swaggerDefinition = {
         },
       },
     },
+    '/admin/users': {
+      get: {
+        tags: ['Admin Users'],
+        summary:
+          'List users with search, role filter, active filter, and pagination (StoreOwner only)',
+        security: [{ cookieAuth: [] }, { bearerAuth: [] }],
+        parameters: [
+          { in: 'query', name: 'search', schema: { type: 'string' }, example: 'doctor' },
+          { in: 'query', name: 'role', schema: { type: 'string' }, example: 'Customer' },
+          { in: 'query', name: 'isActive', schema: { type: 'boolean' }, example: true },
+          { in: 'query', name: 'page', schema: { type: 'integer', default: 1 } },
+          { in: 'query', name: 'limit', schema: { type: 'integer', default: 10 } },
+        ],
+        responses: {
+          200: {
+            description: 'Paginated users list',
+            content: {
+              'application/json': {
+                example: {
+                  success: true,
+                  data: {
+                    users: [
+                      {
+                        id: 1,
+                        firstName: 'Kerolos',
+                        lastName: 'Samiel',
+                        fullName: 'Kerolos Samiel',
+                        email: 'doctor@lurnexa.test',
+                        role: 'StoreOwner',
+                        roleId: 2,
+                        isActive: true,
+                      },
+                    ],
+                    pagination: {
+                      page: 1,
+                      limit: 10,
+                      total: 1,
+                      totalPages: 1,
+                    },
+                  },
+                  message: 'Users fetched successfully',
+                  errors: null,
+                },
+              },
+            },
+          },
+          401: {
+            description: 'Authentication required',
+            content: {
+              'application/json': {
+                schema: { $ref: '#/components/schemas/ErrorResponse' },
+              },
+            },
+          },
+          403: {
+            description: 'Forbidden: StoreOwner role required',
+            content: {
+              'application/json': {
+                schema: { $ref: '#/components/schemas/ErrorResponse' },
+              },
+            },
+          },
+        },
+      },
+      post: {
+        tags: ['Admin Users'],
+        summary:
+          'Create a staff user (StoreOwner or OrdersAdmin) and email temporary password (StoreOwner only)',
+        security: [{ cookieAuth: [] }, { bearerAuth: [] }],
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                required: ['email', 'role'],
+                properties: {
+                  firstName: { type: 'string', example: 'Ebrahim' },
+                  lastName: { type: 'string', nullable: true, example: 'Mahmoud' },
+                  name: { type: 'string', example: 'Ebrahim Mahmoud' },
+                  email: { type: 'string', format: 'email', example: 'ebrahim.staff@lurnexa.test' },
+                  role: {
+                    type: 'string',
+                    enum: ['StoreOwner', 'OrdersAdmin'],
+                    example: 'OrdersAdmin',
+                  },
+                },
+              },
+            },
+          },
+        },
+        responses: {
+          201: {
+            description: 'Staff user created and temporary password email sent',
+            content: {
+              'application/json': {
+                example: {
+                  success: true,
+                  data: {
+                    user: {
+                      id: 5,
+                      firstName: 'Ebrahim',
+                      lastName: 'Mahmoud',
+                      fullName: 'Ebrahim Mahmoud',
+                      email: 'ebrahim.staff@lurnexa.test',
+                      role: 'OrdersAdmin',
+                      roleId: 3,
+                      isActive: true,
+                    },
+                    temporaryPassword: 'Lnx#Sample9A',
+                  },
+                  message: 'Staff user created successfully and temporary password email sent',
+                  errors: null,
+                },
+              },
+            },
+          },
+          400: {
+            description: 'Validation failed (invalid role or missing fields)',
+            content: {
+              'application/json': {
+                schema: { $ref: '#/components/schemas/ErrorResponse' },
+              },
+            },
+          },
+          401: {
+            description: 'Authentication required',
+            content: {
+              'application/json': {
+                schema: { $ref: '#/components/schemas/ErrorResponse' },
+              },
+            },
+          },
+          403: {
+            description: 'Forbidden: StoreOwner role required',
+            content: {
+              'application/json': {
+                schema: { $ref: '#/components/schemas/ErrorResponse' },
+              },
+            },
+          },
+          409: {
+            description: 'Email is already registered',
+            content: {
+              'application/json': {
+                schema: { $ref: '#/components/schemas/ErrorResponse' },
+              },
+            },
+          },
+        },
+      },
+    },
     '/categories': {
       get: {
         tags: ['Catalog'],
