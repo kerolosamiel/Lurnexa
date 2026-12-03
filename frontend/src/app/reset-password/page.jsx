@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import ResetPasswordForm from "./ResetPasswordForm";
+import ResetPasswordForm from "@/components/auth/ResetPasswordForm";
 
 export const metadata = {
   title: "Reset password | Lurnexa Dental Store",
