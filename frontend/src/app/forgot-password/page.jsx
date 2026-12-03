@@ -1,4 +1,4 @@
-import ForgotPasswordForm from "./ForgotPasswordForm";
+import ForgotPasswordForm from "@/components/auth/ForgotPasswordForm";
 
 export const metadata = {
   title: "Forgot password | Lurnexa Dental Store",
