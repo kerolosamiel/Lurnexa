@@ -1,5 +1,10 @@
+import { Suspense } from "react";
 import { Geist, Geist_Mono } from "next/font/google";
+import Footer from "@/components/layout/Footer";
+import Header from "@/components/layout/Header";
+import RouteAwareHeader from "@/components/layout/RouteAwareHeader";
 import { getSiteOrigin } from "@/lib/site-origin";
+import { categories } from "./category/categories";
 import "@/styles/global.css";
 
 const geistSans = Geist({
@@ -39,7 +44,15 @@ export default function RootLayout({ children }) {
       data-scroll-behavior="smooth"
       suppressHydrationWarning
     >
-      <body>{children}</body>
+      <body className="flex min-h-dvh flex-col">
+        <Suspense
+          fallback={<Header categories={categories} cartCount={null} />}
+        >
+          <RouteAwareHeader categories={categories} cartCount={null} />
+        </Suspense>
+        <div className="flex-1">{children}</div>
+        <Footer categories={categories} productsHref="/products" />
+      </body>
     </html>
   );
 }
