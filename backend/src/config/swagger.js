@@ -783,6 +783,109 @@ const swaggerDefinition = {
         },
       },
     },
+    '/admin/users/{id}': {
+      patch: {
+        tags: ['Admin Users'],
+        summary:
+          'Update user profile fields (firstName, lastName, email) or role (StoreOwner only)',
+        security: [{ cookieAuth: [] }, { bearerAuth: [] }],
+        parameters: [
+          {
+            in: 'path',
+            name: 'id',
+            required: true,
+            schema: { type: 'integer', example: 2 },
+          },
+        ],
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  firstName: { type: 'string', example: 'Mariam' },
+                  lastName: { type: 'string', nullable: true, example: 'Adel' },
+                  email: { type: 'string', format: 'email', example: 'mariam.staff@lurnexa.test' },
+                  role: {
+                    type: 'string',
+                    enum: ['Customer', 'StoreOwner', 'OrdersAdmin'],
+                    example: 'OrdersAdmin',
+                  },
+                },
+              },
+            },
+          },
+        },
+        responses: {
+          200: {
+            description: 'User updated successfully',
+            content: {
+              'application/json': {
+                example: {
+                  success: true,
+                  data: {
+                    user: {
+                      id: 2,
+                      firstName: 'Mariam',
+                      lastName: 'Adel',
+                      fullName: 'Mariam Adel',
+                      email: 'mariam.staff@lurnexa.test',
+                      role: 'OrdersAdmin',
+                      roleId: 3,
+                      isActive: true,
+                    },
+                  },
+                  message: 'User updated successfully',
+                  errors: null,
+                },
+              },
+            },
+          },
+          400: {
+            description:
+              'Validation failed, self role change attempted, or last StoreOwner demotion attempted',
+            content: {
+              'application/json': {
+                schema: { $ref: '#/components/schemas/ErrorResponse' },
+              },
+            },
+          },
+          401: {
+            description: 'Authentication required',
+            content: {
+              'application/json': {
+                schema: { $ref: '#/components/schemas/ErrorResponse' },
+              },
+            },
+          },
+          403: {
+            description: 'Forbidden: StoreOwner role required',
+            content: {
+              'application/json': {
+                schema: { $ref: '#/components/schemas/ErrorResponse' },
+              },
+            },
+          },
+          404: {
+            description: 'User not found',
+            content: {
+              'application/json': {
+                schema: { $ref: '#/components/schemas/ErrorResponse' },
+              },
+            },
+          },
+          409: {
+            description: 'Email is already registered',
+            content: {
+              'application/json': {
+                schema: { $ref: '#/components/schemas/ErrorResponse' },
+              },
+            },
+          },
+        },
+      },
+    },
     '/categories': {
       get: {
         tags: ['Catalog'],

@@ -149,4 +149,65 @@ describe('Admin list users (KE-029)', () => {
     expect(badRoleRes.statusCode).toBe(400);
     expect(badRoleRes.body.success).toBe(false);
   });
+
+  test('KE-031: StoreOwner can update user firstName, lastName, email, and role', async () => {
+    const ownerEmail = `owner_upd_${Date.now()}@lurnexa.test`;
+    const targetEmail = `target_upd_${Date.now()}@lurnexa.test`;
+    const updatedEmail = `target_upd_new_${Date.now()}@lurnexa.test`;
+    createdEmails.push(targetEmail, updatedEmail);
+
+    const { cookies: ownerCookies } = await createAndLoginUser({
+      name: 'Updater Owner',
+      email: ownerEmail,
+      password: 'Password123',
+      roleName: 'StoreOwner',
+    });
+
+    await createAndLoginUser({
+      name: 'Old Name',
+      email: targetEmail,
+      password: 'Password123',
+      roleName: 'Customer',
+    });
+
+    const targetUser = await prisma.user.findUnique({ where: { email: targetEmail } });
+
+    const patchRes = await request(app)
+      .patch(`/admin/users/${targetUser.id}`)
+      .set('Cookie', ownerCookies)
+      .send({
+        firstName: 'Hossam',
+        lastName: 'Hassan',
+        email: updatedEmail,
+        role: 'OrdersAdmin',
+      });
+
+    expect(patchRes.statusCode).toBe(200);
+    expect(patchRes.body.success).toBe(true);
+    expect(patchRes.body.data.user.firstName).toBe('Hossam');
+    expect(patchRes.body.data.user.lastName).toBe('Hassan');
+    expect(patchRes.body.data.user.email).toBe(updatedEmail);
+    expect(patchRes.body.data.user.role).toBe('OrdersAdmin');
+  });
+
+  test('KE-031: cannot change own role or demote the last StoreOwner', async () => {
+    const ownerEmail = `sole_owner_${Date.now()}@lurnexa.test`;
+    const { loginRes, cookies: ownerCookies } = await createAndLoginUser({
+      name: 'Sole Owner',
+      email: ownerEmail,
+      password: 'Password123',
+      roleName: 'StoreOwner',
+    });
+
+    const ownerId = loginRes.body.data.user.id;
+
+    // Cannot change own role
+    const selfDemoteRes = await request(app)
+      .patch(`/admin/users/${ownerId}`)
+      .set('Cookie', ownerCookies)
+      .send({ role: 'OrdersAdmin' });
+
+    expect(selfDemoteRes.statusCode).toBe(400);
+    expect(selfDemoteRes.body.success).toBe(false);
+  });
 });

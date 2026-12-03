@@ -203,7 +203,143 @@ async function createStaffUser(payload) {
   };
 }
 
+async function updateUserByAdmin(targetUserId, payload, actorUserId) {
+  const id = Number(targetUserId);
+  const actorId = Number(actorUserId);
+
+  const existingUser = await prisma.user.findUnique({
+    where: { id },
+    select: {
+      id: true,
+      roleId: true,
+      firstName: true,
+      lastName: true,
+      email: true,
+      isActive: true,
+      createdAt: true,
+      lastLoginAt: true,
+      role: {
+        select: {
+          id: true,
+          roleName: true,
+        },
+      },
+    },
+  });
+
+  if (!existingUser) {
+    const notFoundErr = new Error('User not found');
+    notFoundErr.statusCode = 404;
+    throw notFoundErr;
+  }
+
+  const updateData = {};
+
+  if (typeof payload.name === 'string') {
+    const split = splitFullName({ name: payload.name });
+    updateData.firstName = split.firstName;
+    updateData.lastName = split.lastName;
+  }
+
+  if (typeof payload.firstName === 'string') {
+    updateData.firstName = payload.firstName.trim();
+  }
+
+  if (payload.lastName !== undefined) {
+    updateData.lastName = payload.lastName ? String(payload.lastName).trim() : null;
+  }
+
+  if (typeof payload.email === 'string') {
+    const normalizedEmail = payload.email.trim().toLowerCase();
+    if (normalizedEmail !== existingUser.email.toLowerCase()) {
+      const emailOwner = await prisma.user.findFirst({
+        where: {
+          email: normalizedEmail,
+          id: { not: existingUser.id },
+        },
+        select: { id: true },
+      });
+
+      if (emailOwner) {
+        const conflictErr = new Error('Email is already registered');
+        conflictErr.statusCode = 409;
+        throw conflictErr;
+      }
+
+      updateData.email = normalizedEmail;
+    }
+  }
+
+  if (typeof payload.role === 'string') {
+    const currentRoleName = existingUser.role ? existingUser.role.roleName : 'Customer';
+
+    if (payload.role !== currentRoleName) {
+      if (id === actorId) {
+        const selfRoleErr = new Error('You cannot change or demote your own role');
+        selfRoleErr.statusCode = 400;
+        throw selfRoleErr;
+      }
+
+      if (currentRoleName === 'StoreOwner' && payload.role !== 'StoreOwner') {
+        const activeStoreOwnersCount = await prisma.user.count({
+          where: {
+            isActive: true,
+            role: {
+              roleName: 'StoreOwner',
+            },
+          },
+        });
+
+        if (activeStoreOwnersCount <= 1) {
+          const lastOwnerErr = new Error('Cannot demote the last StoreOwner');
+          lastOwnerErr.statusCode = 400;
+          throw lastOwnerErr;
+        }
+      }
+
+      let targetRole = await prisma.role.findFirst({
+        where: { roleName: payload.role },
+      });
+
+      if (!targetRole) {
+        targetRole = await prisma.role.create({
+          data: { roleName: payload.role },
+        });
+      }
+
+      updateData.roleId = targetRole.id;
+    }
+  }
+
+  const updatedUser =
+    Object.keys(updateData).length > 0
+      ? await prisma.user.update({
+          where: { id: existingUser.id },
+          data: updateData,
+          select: {
+            id: true,
+            roleId: true,
+            firstName: true,
+            lastName: true,
+            email: true,
+            isActive: true,
+            createdAt: true,
+            lastLoginAt: true,
+            role: {
+              select: {
+                id: true,
+                roleName: true,
+              },
+            },
+          },
+        })
+      : existingUser;
+
+  return formatAdminUser(updatedUser);
+}
+
 module.exports = {
   listUsersForAdmin,
   createStaffUser,
+  updateUserByAdmin,
 };
