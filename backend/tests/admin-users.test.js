@@ -278,4 +278,51 @@ describe('Admin list users (KE-029)', () => {
     expect(res.statusCode).toBe(400);
     expect(res.body.success).toBe(false);
   });
+
+  test('KE-033: StoreOwner can trigger password reset email for a user', async () => {
+    const ownerEmail = `owner_rst_${Date.now()}@lurnexa.test`;
+    const targetEmail = `target_rst_${Date.now()}@lurnexa.test`;
+    createdEmails.push(targetEmail);
+
+    const { cookies: ownerCookies } = await createAndLoginUser({
+      name: 'Reset Owner',
+      email: ownerEmail,
+      password: 'Password123',
+      roleName: 'StoreOwner',
+    });
+
+    await createAndLoginUser({
+      name: 'Reset Target',
+      email: targetEmail,
+      password: 'Password123',
+      roleName: 'Customer',
+    });
+
+    const targetUser = await prisma.user.findUnique({ where: { email: targetEmail } });
+
+    const res = await request(app)
+      .post(`/admin/users/${targetUser.id}/reset-password`)
+      .set('Cookie', ownerCookies);
+
+    expect(res.statusCode).toBe(200);
+    expect(res.body.success).toBe(true);
+    expect(res.body.data.email).toBe(targetEmail);
+  });
+
+  test('KE-033: returns 404 for non-existent user id', async () => {
+    const ownerEmail = `owner_rst_404_${Date.now()}@lurnexa.test`;
+    const { cookies: ownerCookies } = await createAndLoginUser({
+      name: 'Reset Owner 404',
+      email: ownerEmail,
+      password: 'Password123',
+      roleName: 'StoreOwner',
+    });
+
+    const res = await request(app)
+      .post('/admin/users/99999999/reset-password')
+      .set('Cookie', ownerCookies);
+
+    expect(res.statusCode).toBe(404);
+    expect(res.body.success).toBe(false);
+  });
 });

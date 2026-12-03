@@ -975,6 +975,72 @@ const swaggerDefinition = {
         },
       },
     },
+    '/admin/users/{id}/reset-password': {
+      post: {
+        tags: ['Admin Users'],
+        summary: 'Trigger a password reset email for a specific user (StoreOwner only)',
+        security: [{ cookieAuth: [] }, { bearerAuth: [] }],
+        parameters: [
+          {
+            in: 'path',
+            name: 'id',
+            required: true,
+            schema: { type: 'integer', example: 2 },
+          },
+        ],
+        responses: {
+          200: {
+            description: 'Password reset email sent successfully',
+            content: {
+              'application/json': {
+                example: {
+                  success: true,
+                  data: {
+                    userId: 2,
+                    email: 'user@lurnexa.test',
+                    resetToken: 'sample-reset-token',
+                  },
+                  message: 'Password reset email sent successfully',
+                  errors: null,
+                },
+              },
+            },
+          },
+          400: {
+            description: 'Invalid user ID parameter',
+            content: {
+              'application/json': {
+                schema: { $ref: '#/components/schemas/ErrorResponse' },
+              },
+            },
+          },
+          401: {
+            description: 'Authentication required',
+            content: {
+              'application/json': {
+                schema: { $ref: '#/components/schemas/ErrorResponse' },
+              },
+            },
+          },
+          403: {
+            description: 'Forbidden: StoreOwner role required',
+            content: {
+              'application/json': {
+                schema: { $ref: '#/components/schemas/ErrorResponse' },
+              },
+            },
+          },
+          404: {
+            description: 'User not found',
+            content: {
+              'application/json': {
+                schema: { $ref: '#/components/schemas/ErrorResponse' },
+              },
+            },
+          },
+        },
+      },
+    },
     '/categories': {
       get: {
         tags: ['Catalog'],

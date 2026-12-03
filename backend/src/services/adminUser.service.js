@@ -454,9 +454,75 @@ async function updateUserStatusByAdmin(targetUserId, payload, actorUserId) {
   return formatAdminUser(updatedUser);
 }
 
+async function resetUserPasswordByAdmin(targetUserId) {
+  const id = Number(targetUserId);
+
+  const targetUser = await prisma.user.findUnique({
+    where: { id },
+    select: {
+      id: true,
+      firstName: true,
+      lastName: true,
+      email: true,
+      isActive: true,
+    },
+  });
+
+  if (!targetUser) {
+    const notFoundErr = new Error('User not found');
+    notFoundErr.statusCode = 404;
+    throw notFoundErr;
+  }
+
+  const rawResetToken = crypto.randomBytes(32).toString('hex');
+  const hashedResetToken = crypto.createHash('sha256').update(rawResetToken).digest('hex');
+  const expiresAt = new Date(Date.now() + 30 * 60 * 1000);
+
+  if (prisma.passwordResetToken && typeof prisma.passwordResetToken.create === 'function') {
+    await prisma.passwordResetToken.create({
+      data: {
+        userId: targetUser.id,
+        tokenHash: hashedResetToken,
+        expiresAt,
+      },
+    });
+  } else if (global.__lurnexaResetTokens instanceof Map) {
+    global.__lurnexaResetTokens.set(hashedResetToken, {
+      userId: targetUser.id,
+      expiresAt: expiresAt.getTime(),
+      used: false,
+    });
+  }
+
+  const resetUrl = `${process.env.FRONTEND_URL || 'http://localhost:3000'}/reset-password?token=${rawResetToken}`;
+
+  await sendEmail({
+    to: targetUser.email,
+    subject: 'Reset Your Lurnexa Account Password',
+    heading: 'Password Reset Requested by Store Admin',
+    bodyHtml: `
+      <p>Hello ${escapeHtml(targetUser.firstName || 'User')},</p>
+      <p>A store administrator triggered a password reset for your Lurnexa account.</p>
+      <p>Use the link below within 30 minutes to set a new password:</p>
+      <p><code>${escapeHtml(rawResetToken)}</code></p>
+    `,
+    ctaLabel: 'Reset Password',
+    ctaUrl: resetUrl,
+  });
+
+  const isNonProd = (process.env.NODE_ENV || 'development') !== 'production';
+
+  return {
+    userId: targetUser.id,
+    email: targetUser.email,
+    ...(isNonProd ? { resetToken: rawResetToken } : {}),
+  };
+}
+
 module.exports = {
   listUsersForAdmin,
   createStaffUser,
   updateUserByAdmin,
   updateUserStatusByAdmin,
+  resetUserPasswordByAdmin,
 };

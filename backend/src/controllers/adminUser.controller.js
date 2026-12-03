@@ -12,6 +12,7 @@ const {
   createStaffUser,
   updateUserByAdmin,
   updateUserStatusByAdmin,
+  resetUserPasswordByAdmin,
 } = require('../services/adminUser.service');
 
 const getAdminUsers = asyncHandler(async (req, res) => {
@@ -120,9 +121,31 @@ const patchAdminUserStatus = asyncHandler(async (req, res) => {
   });
 });
 
+const postAdminResetUserPassword = asyncHandler(async (req, res) => {
+  const parsedParams = userIdParamSchema.safeParse(req.params || {});
+  if (!parsedParams.success) {
+    return res.status(400).json({
+      success: false,
+      data: null,
+      message: 'Validation failed',
+      errors: parsedParams.error.flatten().fieldErrors,
+    });
+  }
+
+  const result = await resetUserPasswordByAdmin(parsedParams.data.id);
+
+  return res.status(200).json({
+    success: true,
+    data: result,
+    message: 'Password reset email sent successfully',
+    errors: null,
+  });
+});
+
 module.exports = {
   getAdminUsers,
   postAdminUser,
   patchAdminUser,
   patchAdminUserStatus,
+  postAdminResetUserPassword,
 };
