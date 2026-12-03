@@ -50,9 +50,23 @@ const updateAdminUserSchema = z
     }
   );
 
+const updateUserStatusSchema = z
+  .object({
+    isActive: z.boolean().optional(),
+    active: z.boolean().optional(),
+    status: z.enum(['active', 'inactive']).optional(),
+  })
+  .refine(
+    (val) => val.isActive !== undefined || val.active !== undefined || val.status !== undefined,
+    {
+      message: 'isActive (boolean) is required',
+    }
+  );
+
 module.exports = {
   listUsersQuerySchema,
   createStaffUserSchema,
   userIdParamSchema,
   updateAdminUserSchema,
+  updateUserStatusSchema,
 };

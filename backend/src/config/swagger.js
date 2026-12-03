@@ -886,6 +886,95 @@ const swaggerDefinition = {
         },
       },
     },
+    '/admin/users/{id}/status': {
+      patch: {
+        tags: ['Admin Users'],
+        summary:
+          'Activate or deactivate a user and revoke active sessions on deactivation (StoreOwner only)',
+        security: [{ cookieAuth: [] }, { bearerAuth: [] }],
+        parameters: [
+          {
+            in: 'path',
+            name: 'id',
+            required: true,
+            schema: { type: 'integer', example: 2 },
+          },
+        ],
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                required: ['isActive'],
+                properties: {
+                  isActive: { type: 'boolean', example: false },
+                },
+              },
+            },
+          },
+        },
+        responses: {
+          200: {
+            description: 'User status updated successfully',
+            content: {
+              'application/json': {
+                example: {
+                  success: true,
+                  data: {
+                    user: {
+                      id: 2,
+                      firstName: 'Mariam',
+                      lastName: 'Adel',
+                      fullName: 'Mariam Adel',
+                      email: 'mariam.staff@lurnexa.test',
+                      role: 'OrdersAdmin',
+                      roleId: 3,
+                      isActive: false,
+                    },
+                  },
+                  message: 'User deactivated and active sessions revoked',
+                  errors: null,
+                },
+              },
+            },
+          },
+          400: {
+            description:
+              'Validation failed, self deactivation attempted, or last StoreOwner deactivation attempted',
+            content: {
+              'application/json': {
+                schema: { $ref: '#/components/schemas/ErrorResponse' },
+              },
+            },
+          },
+          401: {
+            description: 'Authentication required',
+            content: {
+              'application/json': {
+                schema: { $ref: '#/components/schemas/ErrorResponse' },
+              },
+            },
+          },
+          403: {
+            description: 'Forbidden: StoreOwner role required',
+            content: {
+              'application/json': {
+                schema: { $ref: '#/components/schemas/ErrorResponse' },
+              },
+            },
+          },
+          404: {
+            description: 'User not found',
+            content: {
+              'application/json': {
+                schema: { $ref: '#/components/schemas/ErrorResponse' },
+              },
+            },
+          },
+        },
+      },
+    },
     '/categories': {
       get: {
         tags: ['Catalog'],

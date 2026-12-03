@@ -55,6 +55,14 @@ function formatAdminUser(userRecord) {
   };
 }
 
+function resolveTargetActiveFlag(payload) {
+  if (typeof payload.isActive === 'boolean') return payload.isActive;
+  if (typeof payload.active === 'boolean') return payload.active;
+  if (payload.status === 'active') return true;
+  if (payload.status === 'inactive') return false;
+  return undefined;
+}
+
 async function listUsersForAdmin(query) {
   const searchTerm = (query.search || query.q || '').trim();
   const roleFilter = (query.role || '').trim();
@@ -338,8 +346,117 @@ async function updateUserByAdmin(targetUserId, payload, actorUserId) {
   return formatAdminUser(updatedUser);
 }
 
+async function revokeUserActiveSessions(userId) {
+  const numericUserId = Number(userId);
+
+  if (prisma.refreshToken && typeof prisma.refreshToken.deleteMany === 'function') {
+    await prisma.refreshToken.deleteMany({
+      where: { userId: numericUserId },
+    });
+  }
+
+  if (prisma.userSession && typeof prisma.userSession.deleteMany === 'function') {
+    await prisma.userSession.deleteMany({
+      where: { userId: numericUserId },
+    });
+  }
+
+  if (prisma.session && typeof prisma.session.deleteMany === 'function') {
+    await prisma.session.deleteMany({
+      where: { userId: numericUserId },
+    });
+  }
+}
+
+async function updateUserStatusByAdmin(targetUserId, payload, actorUserId) {
+  const id = Number(targetUserId);
+  const actorId = Number(actorUserId);
+  const nextIsActive = resolveTargetActiveFlag(payload);
+
+  const existingUser = await prisma.user.findUnique({
+    where: { id },
+    select: {
+      id: true,
+      roleId: true,
+      firstName: true,
+      lastName: true,
+      email: true,
+      isActive: true,
+      createdAt: true,
+      lastLoginAt: true,
+      role: {
+        select: {
+          id: true,
+          roleName: true,
+        },
+      },
+    },
+  });
+
+  if (!existingUser) {
+    const notFoundErr = new Error('User not found');
+    notFoundErr.statusCode = 404;
+    throw notFoundErr;
+  }
+
+  const currentRoleName = existingUser.role ? existingUser.role.roleName : 'Customer';
+
+  if (nextIsActive === false) {
+    if (id === actorId) {
+      const selfDeactivateErr = new Error('You cannot deactivate your own account');
+      selfDeactivateErr.statusCode = 400;
+      throw selfDeactivateErr;
+    }
+
+    if (currentRoleName === 'StoreOwner' && existingUser.isActive) {
+      const activeStoreOwnersCount = await prisma.user.count({
+        where: {
+          isActive: true,
+          role: {
+            roleName: 'StoreOwner',
+          },
+        },
+      });
+
+      if (activeStoreOwnersCount <= 1) {
+        const lastOwnerErr = new Error('Cannot deactivate the last active StoreOwner');
+        lastOwnerErr.statusCode = 400;
+        throw lastOwnerErr;
+      }
+    }
+  }
+
+  const updatedUser = await prisma.user.update({
+    where: { id: existingUser.id },
+    data: { isActive: nextIsActive },
+    select: {
+      id: true,
+      roleId: true,
+      firstName: true,
+      lastName: true,
+      email: true,
+      isActive: true,
+      createdAt: true,
+      lastLoginAt: true,
+      role: {
+        select: {
+          id: true,
+          roleName: true,
+        },
+      },
+    },
+  });
+
+  if (nextIsActive === false) {
+    await revokeUserActiveSessions(existingUser.id);
+  }
+
+  return formatAdminUser(updatedUser);
+}
+
 module.exports = {
   listUsersForAdmin,
   createStaffUser,
   updateUserByAdmin,
+  updateUserStatusByAdmin,
 };

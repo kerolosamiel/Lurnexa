@@ -4,12 +4,14 @@ const {
   createStaffUserSchema,
   userIdParamSchema,
   updateAdminUserSchema,
+  updateUserStatusSchema,
 } = require('../validators/adminUser.validator');
 
 const {
   listUsersForAdmin,
   createStaffUser,
   updateUserByAdmin,
+  updateUserStatusByAdmin,
 } = require('../services/adminUser.service');
 
 const getAdminUsers = asyncHandler(async (req, res) => {
@@ -85,8 +87,42 @@ const patchAdminUser = asyncHandler(async (req, res) => {
   });
 });
 
+const patchAdminUserStatus = asyncHandler(async (req, res) => {
+  const parsedParams = userIdParamSchema.safeParse(req.params || {});
+  if (!parsedParams.success) {
+    return res.status(400).json({
+      success: false,
+      data: null,
+      message: 'Validation failed',
+      errors: parsedParams.error.flatten().fieldErrors,
+    });
+  }
+
+  const parsedBody = updateUserStatusSchema.safeParse(req.body || {});
+  if (!parsedBody.success) {
+    return res.status(400).json({
+      success: false,
+      data: null,
+      message: 'Validation failed',
+      errors: parsedBody.error.flatten().fieldErrors,
+    });
+  }
+
+  const user = await updateUserStatusByAdmin(parsedParams.data.id, parsedBody.data, req.user.id);
+
+  return res.status(200).json({
+    success: true,
+    data: { user },
+    message: user.isActive
+      ? 'User activated successfully'
+      : 'User deactivated and active sessions revoked',
+    errors: null,
+  });
+});
+
 module.exports = {
   getAdminUsers,
   postAdminUser,
   patchAdminUser,
+  patchAdminUserStatus,
 };
