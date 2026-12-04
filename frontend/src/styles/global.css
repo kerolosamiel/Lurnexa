@@ -1,13 +1,5 @@
 @import "./tokens.css";
 
-/*
-Spacing System (px)
-2/4/8/12/16/24/32/48/64/80/96/128
-
-Font Size System (px)
-10/12/14/16/18/20/24/30/36/44/52/62/74/86/98/210
-*/
-
 /*Base Styles */
 @layer base {
   html {
@@ -25,13 +17,17 @@ Font Size System (px)
   h4,
   h5,
   h6 {
-    font-family: var(--font-ardela, var(--font-geist-sans)), sans-serif;
+    @apply font-heading;
   }
 
   body {
     background-color: var(--bg);
     color: var(--text);
-    font-family: var(--font-poppins, var(--font-geist-sans)), sans-serif;
+    @apply font-sans text-16px;
+  }
+
+  :lang(ar) {
+    @apply font-arabic;
   }
 
   button:not(:disabled),
@@ -42,14 +38,14 @@ Font Size System (px)
 
 @layer components {
   .storefront-state {
-    @apply mx-auto flex w-full max-w-[64rem] flex-col items-center gap-[1.6rem] border border-border bg-card px-[1.6rem] py-[3.2rem] text-center sm:px-[3.2rem];
+    @apply mx-auto flex w-full max-w-[64rem] flex-col items-center gap-16px border border-border bg-card px-16px py-32px text-center sm:px-32px;
   }
 
   .storefront-state-page {
-    @apply grid min-h-dvh place-items-center px-[1.6rem] py-[3.2rem];
+    @apply grid min-h-dvh place-items-center px-16px py-32px;
   }
 
   .storefront-state-action {
-    @apply inline-flex min-h-[4.8rem] items-center justify-center bg-primary px-[1.6rem] py-[0.8rem] text-[1.6rem] font-semibold text-primary-foreground hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring;
+    @apply inline-flex min-h-48px items-center justify-center bg-primary px-16px py-8px text-16px font-semibold text-primary-foreground hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring;
   }
 }

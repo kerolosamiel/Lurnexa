@@ -2,8 +2,8 @@
 
 import EmptyState from "@/components/ui/EmptyState";
 
-/** @param {{ error: Error & { digest?: string }, retry: () => void }} props */
-export default function Error({ retry }) {
+/** @param {{ error: Error & { digest?: string }, reset: () => void }} props */
+export default function Error({ reset }) {
   return (
     <main className="storefront-state-page">
       <EmptyState
@@ -13,7 +13,7 @@ export default function Error({ retry }) {
           <button
             type="button"
             className="storefront-state-action"
-            onClick={() => retry()}
+            onClick={reset}
           >
             Try again
           </button>

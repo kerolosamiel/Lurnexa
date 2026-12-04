@@ -1,0 +1,397 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlserver"
+}
+
+model Role {
+  id       Int    @id @default(autoincrement()) @map("RoleId")
+  roleName String @db.NVarChar(100) @map("RoleName")
+
+  users User[]
+
+  @@map("Roles")
+}
+
+model User {
+  id          Int       @id @default(autoincrement()) @map("UserId")
+  roleId      Int       @map("RoleId")
+  firstName   String    @db.NVarChar(100) @map("FirstName")
+  lastName    String?   @db.NVarChar(100) @map("LastName")
+  email       String    @unique @db.NVarChar(255) @map("Email")
+  password    String    @db.NVarChar(255) @map("Password")
+  isActive    Boolean   @default(true) @map("IsActive")
+  createdAt   DateTime  @default(now()) @map("CreatedAt")
+  lastLoginAt DateTime? @map("LastLoginAt")
+
+  role                  Role                   @relation(fields: [roleId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  createdProducts       Product[]              @relation("ProductCreatedBy")
+  updatedProducts       Product[]              @relation("ProductUpdatedBy")
+  wishListItems         WishListItem[]
+  reviews               Review[]
+  carts                 Cart[]
+  addresses             Address[]
+  orders                Order[]
+  orderStatusHistories  OrderStatusHistory[]
+  refunds               Refund[]
+  inventoryTransactions InventoryTransaction[]
+
+  @@index([roleId])
+  @@map("Users")
+}
+
+model Brand {
+  id       Int     @id @default(autoincrement()) @map("BrandId")
+  brandName String @unique @db.NVarChar(150) @map("BrandName")
+  logoUrl  String? @db.NVarChar(500) @map("LogoUrl")
+  isActive Boolean @default(true) @map("IsActive")
+
+  products Product[]
+
+  @@map("Brands")
+}
+
+model Category {
+  id           Int     @id @default(autoincrement()) @map("CategoryId")
+  categoryName String  @unique @db.NVarChar(150) @map("CategoryName")
+  description  String? @db.NVarChar(1000) @map("Description")
+  imageUrl     String? @db.NVarChar(500) @map("ImageUrl")
+  isActive     Boolean @default(true) @map("IsActive")
+
+  products Product[]
+
+  @@map("Categories")
+}
+
+model Product {
+  id          Int       @id @default(autoincrement()) @map("ProductId")
+  productName String    @db.NVarChar(255) @map("ProductName")
+  description String?   @db.NVarChar(Max) @map("Description")
+  sku         String    @unique @db.NVarChar(100) @map("SKU")
+  price       Decimal   @db.Decimal(10, 2) @map("Price")
+  isActive    Boolean   @default(true) @map("IsActive")
+  createdAt   DateTime  @default(now()) @map("CreatedAt")
+  updatedAt   DateTime? @updatedAt @map("UpdatedAt")
+  createdBy   Int?      @map("CreatedBy")
+  updatedBy   Int?      @map("UpdatedBy")
+  brandId     Int       @map("BrandId")
+  categoryId  Int       @map("CategoryId")
+
+  creator               User?                  @relation("ProductCreatedBy", fields: [createdBy], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  updater               User?                  @relation("ProductUpdatedBy", fields: [updatedBy], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  brand                 Brand                  @relation(fields: [brandId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  category              Category               @relation(fields: [categoryId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  wishListItems         WishListItem[]
+  reviews               Review[]
+  cartItems             CartItem[]
+  itemsInventory        ItemInventory[]
+  productImages         ProductImage[]
+  inventoryTransactions InventoryTransaction[]
+  orderItems            OrderItem[]
+
+  @@index([brandId])
+  @@index([categoryId])
+  @@map("Products")
+}
+
+model ProductImage {
+  id           Int     @id @default(autoincrement()) @map("ImageId")
+  productId    Int     @map("ProductId")
+  imageUrl     String  @db.NVarChar(500) @map("ImageUrl")
+  isPrimary    Boolean @default(false) @map("IsPrimary")
+  displayOrder Int     @default(0) @map("DisplayOrder")
+
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([productId])
+  @@map("ProductImages")
+}
+
+model Inventory {
+  id            Int     @id @default(autoincrement()) @map("InventoryId")
+  inventoryName String  @db.NVarChar(150) @map("InventoryName")
+  address       String? @db.NVarChar(500) @map("Address")
+
+  itemsInventory ItemInventory[]
+
+  @@map("Inventories")
+}
+
+model ItemInventory {
+  productId       Int      @map("ProductId")
+  inventoryId     Int      @map("InventoryId")
+  quantityInStock Int      @default(0) @map("QuantityInStock")
+  reorderLevel    Int      @default(0) @map("ReorderLevel")
+  lastUpdated     DateTime @default(now()) @map("LastUpdated")
+
+  product   Product   @relation(fields: [productId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  inventory Inventory @relation(fields: [inventoryId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@id([productId, inventoryId])
+  @@map("ItemsInventory")
+}
+
+model InventoryTransaction {
+  id        Int      @id @default(autoincrement()) @map("TransactionId")
+  type      String   @db.NVarChar(50) @map("Type")
+  quantity  Int      @map("Quantity")
+  note      String?  @db.NVarChar(500) @map("Note")
+  createdAt DateTime @default(now()) @map("CreatedAt")
+  productId Int      @map("ProductId")
+  orderId   Int?     @map("OrderId")
+  createdBy Int?     @map("CreatedBy")
+
+  product Product @relation(fields: [productId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  order   Order?  @relation(fields: [orderId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  creator User?   @relation(fields: [createdBy], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([productId])
+  @@index([orderId])
+  @@index([createdBy])
+  @@map("InventoryTransactions")
+}
+
+model WishListItem {
+  id      Int      @id @default(autoincrement()) @map("WishListItemId")
+  addedAt DateTime @default(now()) @map("AddedAt")
+  productId Int    @map("ProductId")
+  userId    Int    @map("UserId")
+
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([productId])
+  @@index([userId])
+  @@map("WishListItems")
+}
+
+model Review {
+  id         Int      @id @default(autoincrement()) @map("ReviewId")
+  rating     Int      @map("Rating")
+  comment    String?  @db.NVarChar(1000) @map("Comment")
+  isApproved Boolean  @default(false) @map("IsApproved")
+  createdAt  DateTime @default(now()) @map("CreatedAt")
+  productId  Int      @map("ProductId")
+  userId     Int      @map("UserId")
+
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  user    User    @relation(fields: [userId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([productId])
+  @@index([userId])
+  @@map("Reviews")
+}
+
+model Cart {
+  id           Int       @id @default(autoincrement()) @map("CartId")
+  sessionToken String?   @unique @db.NVarChar(255) @map("SessionToke")
+  createdAt    DateTime  @default(now()) @map("CreatedAt")
+  updatedAt    DateTime? @updatedAt @map("UpdatedAt")
+  cartItemId   Int?      @map("CartItemId")
+  userId       Int?      @map("UserId")
+
+  user      User?      @relation(fields: [userId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  cartItems CartItem[]
+
+  @@index([userId])
+  @@map("Carts")
+}
+
+model CartItem {
+  id        Int @id @default(autoincrement()) @map("CartItemId")
+  quantity  Int @map("Quantity")
+  productId Int @map("ProductId")
+  cartId    Int @map("CartId")
+
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  cart    Cart    @relation(fields: [cartId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([productId])
+  @@index([cartId])
+  @@map("CartItems")
+}
+
+model ShippingZone {
+  id            Int     @id @default(autoincrement()) @map("ShippingZoneId")
+  cityName      String  @unique @db.NVarChar(150) @map("CityName")
+  shippingPrice Decimal @db.Decimal(10, 2) @map("ShippingPrice")
+  isActive      Boolean @default(true) @map("IsActive")
+
+  addresses Address[]
+
+  @@map("ShippingZones")
+}
+
+model Address {
+  id             Int     @id @default(autoincrement()) @map("AddressId")
+  recipientName  String  @db.NVarChar(150) @map("RecipientName")
+  phone          String  @db.NVarChar(30) @map("Phone")
+  addressLine    String  @db.NVarChar(500) @map("AddressLine")
+  isDefault      Boolean @default(false) @map("IsDefault")
+  userId         Int     @map("UserId")
+  shippingZoneId Int     @map("ShippingZoneId")
+
+  user         User         @relation(fields: [userId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  shippingZone ShippingZone @relation(fields: [shippingZoneId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  orders       Order[]
+
+  @@index([userId])
+  @@index([shippingZoneId])
+  @@map("Addresses")
+}
+
+model OrderStatus {
+  id         Int    @id @default(autoincrement()) @map("StatusId")
+  statusName String @db.NVarChar(100) @map("StatusName")
+  sortOrder  Int    @map("SortOrder")
+
+  orders               Order[]
+  orderStatusHistories OrderStatusHistory[]
+
+  @@map("OrderStatuses")
+}
+
+model Order {
+  id          Int       @id @default(autoincrement()) @map("OrderId")
+  orderNumber Int       @map("OrderNumber ")
+  notes       String?   @db.NVarChar(1000) @map("Notes")
+  createdAt   DateTime  @default(now()) @map("CreatedAt")
+  updatedAt   DateTime? @updatedAt @map("UpdatedAt")
+  userId      Int       @map("UserId")
+  addressId   Int       @map("AddressId")
+  statusId    Int       @map("StatusId")
+
+  user                  User                   @relation(fields: [userId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  address               Address                @relation(fields: [addressId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  status                OrderStatus            @relation(fields: [statusId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  orderStatusHistories  OrderStatusHistory[]
+  invoices              Invoice[]
+  inventoryTransactions InventoryTransaction[]
+  orderItems            OrderItem[]
+
+  @@index([userId])
+  @@index([addressId])
+  @@index([statusId])
+  @@map("Orders")
+}
+
+model OrderItem {
+  id                  Int     @id @default(autoincrement()) @map("OrderItemId")
+  productNameSnapshot String  @db.NVarChar(255) @map("ProductNameSnapshot")
+  unitPrice           Decimal @db.Decimal(10, 2) @map("UnitPrice")
+  quantity            Int     @map("Quantity")
+  orderId             Int     @map("OrderId")
+  productId           Int     @map("ProductId")
+
+  order   Order   @relation(fields: [orderId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  product Product @relation(fields: [productId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([orderId])
+  @@index([productId])
+  @@map("OrderItems")
+}
+
+model OrderStatusHistory {
+  id        Int      @id @default(autoincrement()) @map("HistoryId")
+  note      String?  @db.NVarChar(500) @map("Note")
+  changedAt DateTime @default(now()) @map("ChangedAt")
+  orderId   Int      @map("OrderId")
+  statusId  Int      @map("StatusId")
+  changedBy Int?     @map("ChangedBy")
+
+  order   Order       @relation(fields: [orderId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  status  OrderStatus @relation(fields: [statusId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  changer User?       @relation(fields: [changedBy], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([orderId])
+  @@index([statusId])
+  @@index([changedBy])
+  @@map("OrderStatusHistories")
+}
+
+model Coupon {
+  id             Int       @id @default(autoincrement()) @map("CouponId")
+  code           String    @unique @db.NVarChar(100) @map("Code")
+  discountType   String    @db.NVarChar(50) @map("DiscountType")
+  discountValue  Decimal   @db.Decimal(10, 2) @map("DiscountValue")
+  minOrderAmount Decimal?  @db.Decimal(10, 2) @map("MinOrderAmount")
+  startDate      DateTime? @map("StartDate")
+  endDate        DateTime? @map("EndDate")
+  usageLimit     Int?      @map("UsageLimit")
+  isActive       Boolean   @default(true) @map("IsActive")
+
+  invoices Invoice[]
+
+  @@map("Coupons")
+}
+
+model Invoice {
+  id            Int       @id @default(autoincrement()) @map("InvoiceId")
+  invoiceNumber Int       @map("InvoiceNumber")
+  subtotal      Decimal   @db.Decimal(10, 2) @map("Subtotal")
+  discountAmount Decimal  @default(0) @db.Decimal(10, 2) @map("DiscountAmount")
+  shippingCost  Decimal   @default(0) @db.Decimal(10, 2) @map("ShippingCost")
+  taxRate       Decimal   @default(0) @db.Decimal(5, 2) @map("TaxRate")
+  taxAmount     Decimal   @default(0) @db.Decimal(10, 2) @map("TaxAmount")
+  totalAmount   Decimal   @db.Decimal(10, 2) @map("TotalAmount")
+  invoiceStatus String    @db.NVarChar(50) @map("InvoiceStatus")
+  issuedAt      DateTime  @default(now()) @map("IssuedAt")
+  dueDate       DateTime? @map("DueDate")
+  paidAt        DateTime? @map("PaidAt")
+  orderId       Int       @map("OrderId")
+  couponId      Int?      @map("CouponId")
+
+  order    Order     @relation(fields: [orderId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  coupon   Coupon?   @relation(fields: [couponId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  payments Payment[]
+
+  @@index([orderId])
+  @@index([couponId])
+  @@map("Invoices")
+}
+
+model PaymentMethod {
+  id         Int     @id @default(autoincrement()) @map("PaymentMethodId")
+  methodName String  @unique @db.NVarChar(100) @map("MethodName")
+  isActive   Boolean @default(true) @map("IsActive")
+
+  payments Payment[]
+
+  @@map("PaymentsMethod")
+}
+
+model Payment {
+  id              Int       @id @default(autoincrement()) @map("PaymentId")
+  amount          Decimal   @db.Decimal(10, 2) @map("Amount")
+  paymentStatus   String    @db.NVarChar(50) @map("PaymentStatus")
+  transactionRef  String?   @db.NVarChar(255) @map("TransactionRef")
+  paidAt          DateTime? @map("PaidAt")
+  invoiceId       Int       @map("InvoiceId")
+  paymentMethodId Int       @map("PaymentMethodId")
+
+  invoice       Invoice       @relation(fields: [invoiceId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  paymentMethod PaymentMethod @relation(fields: [paymentMethodId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  refunds       Refund[]
+
+  @@index([invoiceId])
+  @@index([paymentMethodId])
+  @@map("Payments")
+}
+
+model Refund {
+  id          Int      @id @default(autoincrement()) @map("RefundId")
+  amount      Decimal  @db.Decimal(10, 2) @map("Amount")
+  reason      String?  @db.NVarChar(500) @map("Reason")
+  refundedAt  DateTime @default(now()) @map("RefundedAt")
+  paymentId   Int      @map("PaymentId")
+  processedBy Int?     @map("ProcessedBy")
+
+  payment   Payment @relation(fields: [paymentId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  processor User?   @relation(fields: [processedBy], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([paymentId])
+  @@index([processedBy])
+  @@map("Refunds")
+}

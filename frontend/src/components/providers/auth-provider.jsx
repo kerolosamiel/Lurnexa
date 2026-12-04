@@ -14,7 +14,6 @@ import { apiAuthAdapter } from '@/lib/auth/api-auth-adapter.js';
 const AuthContext = createContext(null);
 
 
-
 function getUserFromSession(session) {
   return session && session.user && typeof session.user === 'object'
     ? session.user

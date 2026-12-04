@@ -12,26 +12,67 @@
   --color-popover: var(--surface);
   --color-popover-foreground: var(--text);
   --color-primary: var(--primary);
-  --color-primary-foreground: #ffffff;
+  --color-primary-foreground: var(--color-white);
+  --color-primary-hover: var(--primary-hover);
   --color-secondary: var(--surface-border);
   --color-secondary-foreground: var(--text);
   --color-muted: var(--surface-border);
   --color-muted-foreground: var(--text-muted);
   --color-accent: var(--accent);
-  --color-accent-foreground: #ffffff;
+  --color-accent-foreground: var(--primary);
   --color-destructive: #dc2626;
   --color-border: var(--surface-border);
   --color-input: var(--surface-border);
   --color-ring: var(--primary);
-  --cikir-white: #ffffff;
 
-  --font-heading: var(--font-ardela), sans-serif;
-  --font-sans: var(--font-poppins), sans-serif;
-  --font-arabic: var(--font-alexandria), sans-serif;
+  --font-heading:
+    var(--font-ardela, var(--font-geist-sans, sans-serif)), sans-serif;
+  --font-sans:
+    var(--font-poppins, var(--font-geist-sans, sans-serif)), sans-serif;
+  --font-arabic: var(--font-alexandria, Tahoma), Tahoma, Arial, sans-serif;
+  --font-mono: var(--font-geist-mono, monospace), monospace;
+}
 
-  --radius-sm: calc(var(--radius) * 0.6);
-  --radius-md: calc(var(--radius) * 0.8);
-  --radius-lg: var(--radius);
+@theme static {
+  /* Pixel-equivalent suffixes keep Tailwind's numeric spacing scale intact. */
+  --spacing-2px: 0.2rem;
+  --spacing-4px: 0.4rem;
+  --spacing-8px: 0.8rem;
+  --spacing-12px: 1.2rem;
+  --spacing-16px: 1.6rem;
+  --spacing-24px: 2.4rem;
+  --spacing-32px: 3.2rem;
+  --spacing-48px: 4.8rem;
+  --spacing-64px: 6.4rem;
+  --spacing-80px: 8rem;
+  --spacing-96px: 9.6rem;
+  --spacing-128px: 12.8rem;
+
+  --text-10px: 1rem;
+  --text-12px: 1.2rem;
+  --text-14px: 1.4rem;
+  --text-16px: 1.6rem;
+  --text-18px: 1.8rem;
+  --text-20px: 2rem;
+  --text-24px: 2.4rem;
+  --text-30px: 3rem;
+  --text-36px: 3.6rem;
+  --text-44px: 4.4rem;
+  --text-52px: 5.2rem;
+  --text-62px: 6.2rem;
+  --text-74px: 7.4rem;
+  --text-86px: 8.6rem;
+  --text-98px: 9.8rem;
+  --text-210px: 21rem;
+
+  /* Use Tailwind's rounded-full for pill and circular shapes. */
+  --radius-sm: 0.2rem;
+  --radius-md: 0.4rem;
+  --radius-lg: 0.6rem;
+
+  --shadow-sm: 0 0.2rem 0.4rem color-mix(in srgb, var(--text) 8%, transparent);
+  --shadow-md: 0 0.4rem 1.2rem color-mix(in srgb, var(--text) 10%, transparent);
+  --shadow-lg: 0 0.8rem 2.4rem color-mix(in srgb, var(--text) 12%, transparent);
 }
 
 /* Design Tokens & Theme Modes */
@@ -44,5 +85,4 @@
   --surface: #e6f8f6;
   --surface-border: #e3ecf3;
   --primary-hover: #16b3a6;
-  --radius: 0;
 }

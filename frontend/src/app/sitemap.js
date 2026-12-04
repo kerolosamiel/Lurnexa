@@ -1,3 +1,6 @@
+import { getSiteOrigin } from "@/lib/site-origin";
+
 export default function sitemap() {
-  return [];
+  const siteOrigin = getSiteOrigin();
+  return siteOrigin ? [{ url: new URL("/", siteOrigin).href }] : [];
 }

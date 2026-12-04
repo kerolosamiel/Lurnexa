@@ -1,0 +1,25 @@
+@media (prefers-reduced-motion: no-preference) {
+  .drawer[data-state="open"] {
+    animation: drawer-enter 200ms ease-out;
+  }
+
+  .drawer[data-state="closed"] {
+    animation: drawer-exit 160ms ease-in;
+  }
+
+  .drawer:dir(rtl) {
+    --drawer-offset: 100%;
+  }
+}
+
+@keyframes drawer-enter {
+  from {
+    transform: translateX(var(--drawer-offset, -100%));
+  }
+}
+
+@keyframes drawer-exit {
+  to {
+    transform: translateX(var(--drawer-offset, -100%));
+  }
+}
