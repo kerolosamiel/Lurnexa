@@ -10,6 +10,8 @@ export default function Footer({
   storeName = "Lurnexa",
   logo,
   homeHref = "/",
+  productsHref = "/products",
+  categories = [],
   aboutHref,
   contactHref,
   shippingHref,
@@ -22,6 +24,13 @@ export default function Footer({
   copyrightText = `\u00A9 ${storeName}. All rights reserved.`,
 }) {
   const groups = [
+    {
+      title: "Shop",
+      links: [
+        ["All Products", productsHref],
+        ...categories.map(({ label, href }) => [label, href]),
+      ],
+    },
     { title: "About", links: [["About Us", aboutHref]] },
     {
       title: "Customer Support",
