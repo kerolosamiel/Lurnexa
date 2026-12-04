@@ -1161,6 +1161,90 @@ const swaggerDefinition = {
         },
       },
     },
+    '/admin/brands': {
+      post: {
+        tags: ['Admin Brands'],
+        summary: 'Create a new brand (StoreOwner only)',
+        security: [{ cookieAuth: [] }, { bearerAuth: [] }],
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                required: ['brandName'],
+                properties: {
+                  brandName: { type: 'string', example: 'Dentsply Sirona' },
+                  description: {
+                    type: 'string',
+                    nullable: true,
+                    example: 'Dental equipment and consumables',
+                  },
+                  logoUrl: { type: 'string', nullable: true, example: null },
+                  isActive: { type: 'boolean', example: true },
+                },
+              },
+            },
+          },
+        },
+        responses: {
+          201: { description: 'Brand created successfully' },
+          400: { description: 'Validation failed' },
+          401: { description: 'Authentication required' },
+          403: { description: 'Forbidden: StoreOwner role required' },
+          409: { description: 'Brand name already exists' },
+        },
+      },
+    },
+    '/admin/brands/{id}': {
+      patch: {
+        tags: ['Admin Brands'],
+        summary: 'Update an existing brand (StoreOwner only)',
+        security: [{ cookieAuth: [] }, { bearerAuth: [] }],
+        parameters: [
+          { in: 'path', name: 'id', required: true, schema: { type: 'integer', example: 1 } },
+        ],
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  brandName: { type: 'string', example: '3M Oral Care' },
+                  description: { type: 'string', nullable: true },
+                  logoUrl: { type: 'string', nullable: true },
+                  isActive: { type: 'boolean', example: true },
+                },
+              },
+            },
+          },
+        },
+        responses: {
+          200: { description: 'Brand updated successfully' },
+          400: { description: 'Validation failed' },
+          401: { description: 'Authentication required' },
+          403: { description: 'Forbidden: StoreOwner role required' },
+          404: { description: 'Brand not found' },
+          409: { description: 'Brand name already exists' },
+        },
+      },
+      delete: {
+        tags: ['Admin Brands'],
+        summary: 'Soft-delete (deactivate) a brand (StoreOwner only)',
+        security: [{ cookieAuth: [] }, { bearerAuth: [] }],
+        parameters: [
+          { in: 'path', name: 'id', required: true, schema: { type: 'integer', example: 1 } },
+        ],
+        responses: {
+          200: { description: 'Brand deactivated successfully' },
+          400: { description: 'Invalid brand ID' },
+          401: { description: 'Authentication required' },
+          403: { description: 'Forbidden: StoreOwner role required' },
+          404: { description: 'Brand not found' },
+        },
+      },
+    },
     '/roles': {
       get: {
         tags: ['Roles'],
@@ -1328,29 +1412,24 @@ const swaggerDefinition = {
     },
     '/brands': {
       get: {
-        tags: ['Catalog'],
-        summary: 'List active brands',
+        tags: ['Brands'],
+        summary: 'List all active public brands',
         responses: {
-          200: {
-            description: 'Active brands list',
-            content: {
-              'application/json': {
-                example: {
-                  success: true,
-                  data: [
-                    {
-                      id: 1,
-                      brandName: '3M ESPE',
-                      logoUrl: '/images/brands/3m-espe.png',
-                      isActive: true,
-                    },
-                  ],
-                  message: 'Brands fetched successfully',
-                  errors: null,
-                },
-              },
-            },
-          },
+          200: { description: 'Active brands fetched successfully' },
+        },
+      },
+    },
+    '/brands/{id}': {
+      get: {
+        tags: ['Brands'],
+        summary: 'Get an active public brand by ID',
+        parameters: [
+          { in: 'path', name: 'id', required: true, schema: { type: 'integer', example: 1 } },
+        ],
+        responses: {
+          200: { description: 'Brand fetched successfully' },
+          400: { description: 'Invalid brand ID' },
+          404: { description: 'Brand not found or inactive' },
         },
       },
     },
