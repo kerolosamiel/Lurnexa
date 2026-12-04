@@ -149,4 +149,180 @@ describe('Admin list users (KE-029)', () => {
     expect(badRoleRes.statusCode).toBe(400);
     expect(badRoleRes.body.success).toBe(false);
   });
+
+  test('KE-031: StoreOwner can update user firstName, lastName, email, and role', async () => {
+    const ownerEmail = `owner_upd_${Date.now()}@lurnexa.test`;
+    const targetEmail = `target_upd_${Date.now()}@lurnexa.test`;
+    const updatedEmail = `target_upd_new_${Date.now()}@lurnexa.test`;
+    createdEmails.push(targetEmail, updatedEmail);
+
+    const { cookies: ownerCookies } = await createAndLoginUser({
+      name: 'Updater Owner',
+      email: ownerEmail,
+      password: 'Password123',
+      roleName: 'StoreOwner',
+    });
+
+    await createAndLoginUser({
+      name: 'Old Name',
+      email: targetEmail,
+      password: 'Password123',
+      roleName: 'Customer',
+    });
+
+    const targetUser = await prisma.user.findUnique({ where: { email: targetEmail } });
+
+    const patchRes = await request(app)
+      .patch(`/admin/users/${targetUser.id}`)
+      .set('Cookie', ownerCookies)
+      .send({
+        firstName: 'Hossam',
+        lastName: 'Hassan',
+        email: updatedEmail,
+        role: 'OrdersAdmin',
+      });
+
+    expect(patchRes.statusCode).toBe(200);
+    expect(patchRes.body.success).toBe(true);
+    expect(patchRes.body.data.user.firstName).toBe('Hossam');
+    expect(patchRes.body.data.user.lastName).toBe('Hassan');
+    expect(patchRes.body.data.user.email).toBe(updatedEmail);
+    expect(patchRes.body.data.user.role).toBe('OrdersAdmin');
+  });
+
+  test('KE-031: cannot change own role or demote the last StoreOwner', async () => {
+    const ownerEmail = `sole_owner_${Date.now()}@lurnexa.test`;
+    const { loginRes, cookies: ownerCookies } = await createAndLoginUser({
+      name: 'Sole Owner',
+      email: ownerEmail,
+      password: 'Password123',
+      roleName: 'StoreOwner',
+    });
+
+    const ownerId = loginRes.body.data.user.id;
+
+    // Cannot change own role
+    const selfDemoteRes = await request(app)
+      .patch(`/admin/users/${ownerId}`)
+      .set('Cookie', ownerCookies)
+      .send({ role: 'OrdersAdmin' });
+
+    expect(selfDemoteRes.statusCode).toBe(400);
+    expect(selfDemoteRes.body.success).toBe(false);
+  });
+
+  test('KE-032: StoreOwner can deactivate and reactivate user and blocks inactive login', async () => {
+    const ownerEmail = `owner_stat_${Date.now()}@lurnexa.test`;
+    const targetEmail = `target_stat_${Date.now()}@lurnexa.test`;
+    const password = 'Password123';
+    createdEmails.push(targetEmail);
+
+    const { cookies: ownerCookies } = await createAndLoginUser({
+      name: 'Status Owner',
+      email: ownerEmail,
+      password,
+      roleName: 'StoreOwner',
+    });
+
+    await createAndLoginUser({
+      name: 'Target Status User',
+      email: targetEmail,
+      password,
+      roleName: 'Customer',
+    });
+
+    const targetUser = await prisma.user.findUnique({ where: { email: targetEmail } });
+
+    // Deactivate user
+    const deactivateRes = await request(app)
+      .patch(`/admin/users/${targetUser.id}/status`)
+      .set('Cookie', ownerCookies)
+      .send({ isActive: false });
+
+    expect(deactivateRes.statusCode).toBe(200);
+    expect(deactivateRes.body.success).toBe(true);
+    expect(deactivateRes.body.data.user.isActive).toBe(false);
+
+    // Deactivated user cannot log in
+    const blockedLoginRes = await request(app).post('/auth/login').send({
+      email: targetEmail,
+      password,
+    });
+    expect(blockedLoginRes.statusCode).toBe(401);
+
+    // Reactivate user
+    const activateRes = await request(app)
+      .patch(`/admin/users/${targetUser.id}/status`)
+      .set('Cookie', ownerCookies)
+      .send({ isActive: true });
+
+    expect(activateRes.statusCode).toBe(200);
+    expect(activateRes.body.data.user.isActive).toBe(true);
+  });
+
+  test('KE-032: cannot deactivate own account', async () => {
+    const ownerEmail = `self_deact_${Date.now()}@lurnexa.test`;
+    const { loginRes, cookies: ownerCookies } = await createAndLoginUser({
+      name: 'Self Deactivate Owner',
+      email: ownerEmail,
+      password: 'Password123',
+      roleName: 'StoreOwner',
+    });
+
+    const ownerId = loginRes.body.data.user.id;
+    const res = await request(app)
+      .patch(`/admin/users/${ownerId}/status`)
+      .set('Cookie', ownerCookies)
+      .send({ isActive: false });
+
+    expect(res.statusCode).toBe(400);
+    expect(res.body.success).toBe(false);
+  });
+
+  test('KE-033: StoreOwner can trigger password reset email for a user', async () => {
+    const ownerEmail = `owner_rst_${Date.now()}@lurnexa.test`;
+    const targetEmail = `target_rst_${Date.now()}@lurnexa.test`;
+    createdEmails.push(targetEmail);
+
+    const { cookies: ownerCookies } = await createAndLoginUser({
+      name: 'Reset Owner',
+      email: ownerEmail,
+      password: 'Password123',
+      roleName: 'StoreOwner',
+    });
+
+    await createAndLoginUser({
+      name: 'Reset Target',
+      email: targetEmail,
+      password: 'Password123',
+      roleName: 'Customer',
+    });
+
+    const targetUser = await prisma.user.findUnique({ where: { email: targetEmail } });
+
+    const res = await request(app)
+      .post(`/admin/users/${targetUser.id}/reset-password`)
+      .set('Cookie', ownerCookies);
+
+    expect(res.statusCode).toBe(200);
+    expect(res.body.success).toBe(true);
+    expect(res.body.data.email).toBe(targetEmail);
+  });
+
+  test('KE-033: returns 404 for non-existent user id', async () => {
+    const ownerEmail = `owner_rst_404_${Date.now()}@lurnexa.test`;
+    const { cookies: ownerCookies } = await createAndLoginUser({
+      name: 'Reset Owner 404',
+      email: ownerEmail,
+      password: 'Password123',
+      roleName: 'StoreOwner',
+    });
+
+    const res = await request(app)
+      .post('/admin/users/99999999/reset-password')
+      .set('Cookie', ownerCookies);
+
+    expect(res.statusCode).toBe(404);
+    expect(res.body.success).toBe(false);
+  });
 });

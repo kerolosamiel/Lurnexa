@@ -783,10 +783,614 @@ const swaggerDefinition = {
         },
       },
     },
+    '/admin/users/{id}': {
+      patch: {
+        tags: ['Admin Users'],
+        summary:
+          'Update user profile fields (firstName, lastName, email) or role (StoreOwner only)',
+        security: [{ cookieAuth: [] }, { bearerAuth: [] }],
+        parameters: [
+          {
+            in: 'path',
+            name: 'id',
+            required: true,
+            schema: { type: 'integer', example: 2 },
+          },
+        ],
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  firstName: { type: 'string', example: 'Mariam' },
+                  lastName: { type: 'string', nullable: true, example: 'Adel' },
+                  email: { type: 'string', format: 'email', example: 'mariam.staff@lurnexa.test' },
+                  role: {
+                    type: 'string',
+                    enum: ['Customer', 'StoreOwner', 'OrdersAdmin'],
+                    example: 'OrdersAdmin',
+                  },
+                },
+              },
+            },
+          },
+        },
+        responses: {
+          200: {
+            description: 'User updated successfully',
+            content: {
+              'application/json': {
+                example: {
+                  success: true,
+                  data: {
+                    user: {
+                      id: 2,
+                      firstName: 'Mariam',
+                      lastName: 'Adel',
+                      fullName: 'Mariam Adel',
+                      email: 'mariam.staff@lurnexa.test',
+                      role: 'OrdersAdmin',
+                      roleId: 3,
+                      isActive: true,
+                    },
+                  },
+                  message: 'User updated successfully',
+                  errors: null,
+                },
+              },
+            },
+          },
+          400: {
+            description:
+              'Validation failed, self role change attempted, or last StoreOwner demotion attempted',
+            content: {
+              'application/json': {
+                schema: { $ref: '#/components/schemas/ErrorResponse' },
+              },
+            },
+          },
+          401: {
+            description: 'Authentication required',
+            content: {
+              'application/json': {
+                schema: { $ref: '#/components/schemas/ErrorResponse' },
+              },
+            },
+          },
+          403: {
+            description: 'Forbidden: StoreOwner role required',
+            content: {
+              'application/json': {
+                schema: { $ref: '#/components/schemas/ErrorResponse' },
+              },
+            },
+          },
+          404: {
+            description: 'User not found',
+            content: {
+              'application/json': {
+                schema: { $ref: '#/components/schemas/ErrorResponse' },
+              },
+            },
+          },
+          409: {
+            description: 'Email is already registered',
+            content: {
+              'application/json': {
+                schema: { $ref: '#/components/schemas/ErrorResponse' },
+              },
+            },
+          },
+        },
+      },
+    },
+    '/admin/users/{id}/status': {
+      patch: {
+        tags: ['Admin Users'],
+        summary:
+          'Activate or deactivate a user and revoke active sessions on deactivation (StoreOwner only)',
+        security: [{ cookieAuth: [] }, { bearerAuth: [] }],
+        parameters: [
+          {
+            in: 'path',
+            name: 'id',
+            required: true,
+            schema: { type: 'integer', example: 2 },
+          },
+        ],
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                required: ['isActive'],
+                properties: {
+                  isActive: { type: 'boolean', example: false },
+                },
+              },
+            },
+          },
+        },
+        responses: {
+          200: {
+            description: 'User status updated successfully',
+            content: {
+              'application/json': {
+                example: {
+                  success: true,
+                  data: {
+                    user: {
+                      id: 2,
+                      firstName: 'Mariam',
+                      lastName: 'Adel',
+                      fullName: 'Mariam Adel',
+                      email: 'mariam.staff@lurnexa.test',
+                      role: 'OrdersAdmin',
+                      roleId: 3,
+                      isActive: false,
+                    },
+                  },
+                  message: 'User deactivated and active sessions revoked',
+                  errors: null,
+                },
+              },
+            },
+          },
+          400: {
+            description:
+              'Validation failed, self deactivation attempted, or last StoreOwner deactivation attempted',
+            content: {
+              'application/json': {
+                schema: { $ref: '#/components/schemas/ErrorResponse' },
+              },
+            },
+          },
+          401: {
+            description: 'Authentication required',
+            content: {
+              'application/json': {
+                schema: { $ref: '#/components/schemas/ErrorResponse' },
+              },
+            },
+          },
+          403: {
+            description: 'Forbidden: StoreOwner role required',
+            content: {
+              'application/json': {
+                schema: { $ref: '#/components/schemas/ErrorResponse' },
+              },
+            },
+          },
+          404: {
+            description: 'User not found',
+            content: {
+              'application/json': {
+                schema: { $ref: '#/components/schemas/ErrorResponse' },
+              },
+            },
+          },
+        },
+      },
+    },
+    '/admin/users/{id}/reset-password': {
+      post: {
+        tags: ['Admin Users'],
+        summary: 'Trigger a password reset email for a specific user (StoreOwner only)',
+        security: [{ cookieAuth: [] }, { bearerAuth: [] }],
+        parameters: [
+          {
+            in: 'path',
+            name: 'id',
+            required: true,
+            schema: { type: 'integer', example: 2 },
+          },
+        ],
+        responses: {
+          200: {
+            description: 'Password reset email sent successfully',
+            content: {
+              'application/json': {
+                example: {
+                  success: true,
+                  data: {
+                    userId: 2,
+                    email: 'user@lurnexa.test',
+                    resetToken: 'sample-reset-token',
+                  },
+                  message: 'Password reset email sent successfully',
+                  errors: null,
+                },
+              },
+            },
+          },
+          400: {
+            description: 'Invalid user ID parameter',
+            content: {
+              'application/json': {
+                schema: { $ref: '#/components/schemas/ErrorResponse' },
+              },
+            },
+          },
+          401: {
+            description: 'Authentication required',
+            content: {
+              'application/json': {
+                schema: { $ref: '#/components/schemas/ErrorResponse' },
+              },
+            },
+          },
+          403: {
+            description: 'Forbidden: StoreOwner role required',
+            content: {
+              'application/json': {
+                schema: { $ref: '#/components/schemas/ErrorResponse' },
+              },
+            },
+          },
+          404: {
+            description: 'User not found',
+            content: {
+              'application/json': {
+                schema: { $ref: '#/components/schemas/ErrorResponse' },
+              },
+            },
+          },
+        },
+      },
+    },
+    '/admin/categories': {
+      get: {
+        tags: ['Admin Categories'],
+        summary:
+          'List all categories including inactive ones with filters and pagination (StoreOwner only)',
+        security: [{ cookieAuth: [] }, { bearerAuth: [] }],
+        parameters: [
+          { in: 'query', name: 'search', schema: { type: 'string' } },
+          { in: 'query', name: 'isActive', schema: { type: 'boolean' } },
+          { in: 'query', name: 'page', schema: { type: 'integer', default: 1 } },
+          { in: 'query', name: 'limit', schema: { type: 'integer', default: 20 } },
+        ],
+        responses: {
+          200: { description: 'Admin categories list' },
+          401: { description: 'Authentication required' },
+          403: { description: 'Forbidden: StoreOwner role required' },
+        },
+      },
+      post: {
+        tags: ['Admin Categories'],
+        summary: 'Create a new category with optional image upload (StoreOwner only)',
+        security: [{ cookieAuth: [] }, { bearerAuth: [] }],
+        requestBody: {
+          required: true,
+          content: {
+            'multipart/form-data': {
+              schema: {
+                type: 'object',
+                required: ['categoryName'],
+                properties: {
+                  categoryName: { type: 'string', example: 'Endodontics' },
+                  description: { type: 'string', nullable: true, example: 'Root canal supplies' },
+                  image: {
+                    type: 'string',
+                    format: 'binary',
+                    description: 'Upload image file (jpg, jpeg, png, webp - max 5MB)',
+                  },
+                  imageUrl: { type: 'string', nullable: true },
+                  isActive: { type: 'boolean', example: true },
+                },
+              },
+            },
+            'application/json': {
+              schema: {
+                type: 'object',
+                required: ['categoryName'],
+                properties: {
+                  categoryName: { type: 'string', example: 'Endodontics' },
+                  description: { type: 'string', nullable: true, example: 'Root canal supplies' },
+                  imageUrl: { type: 'string', nullable: true, example: null },
+                  isActive: { type: 'boolean', example: true },
+                },
+              },
+            },
+          },
+        },
+        responses: {
+          201: { description: 'Category created successfully' },
+          400: { description: 'Validation failed' },
+          401: { description: 'Authentication required' },
+          403: { description: 'Forbidden: StoreOwner role required' },
+          409: { description: 'Category name already exists' },
+        },
+      },
+    },
+    '/admin/categories/{id}': {
+      patch: {
+        tags: ['Admin Categories'],
+        summary: 'Update an existing category with optional image upload (StoreOwner only)',
+        security: [{ cookieAuth: [] }, { bearerAuth: [] }],
+        parameters: [
+          {
+            in: 'path',
+            name: 'id',
+            required: true,
+            schema: { type: 'integer', example: 1 },
+          },
+        ],
+        requestBody: {
+          required: true,
+          content: {
+            'multipart/form-data': {
+              schema: {
+                type: 'object',
+                properties: {
+                  categoryName: { type: 'string', example: 'Restorative Updated' },
+                  description: { type: 'string', nullable: true },
+                  image: {
+                    type: 'string',
+                    format: 'binary',
+                    description: 'Upload new image file (jpg, jpeg, png, webp - max 5MB)',
+                  },
+                  imageUrl: { type: 'string', nullable: true },
+                  isActive: { type: 'boolean', example: false },
+                },
+              },
+            },
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  categoryName: { type: 'string', example: 'Restorative Updated' },
+                  description: { type: 'string', nullable: true },
+                  imageUrl: { type: 'string', nullable: true },
+                  isActive: { type: 'boolean', example: false },
+                },
+              },
+            },
+          },
+        },
+        responses: {
+          200: { description: 'Category updated successfully' },
+          400: { description: 'Validation failed' },
+          401: { description: 'Authentication required' },
+          403: { description: 'Forbidden: StoreOwner role required' },
+          404: { description: 'Category not found' },
+          409: { description: 'Category name already exists' },
+        },
+      },
+    },
+    '/admin/brands': {
+      post: {
+        tags: ['Admin Brands'],
+        summary: 'Create a new brand (StoreOwner only)',
+        security: [{ cookieAuth: [] }, { bearerAuth: [] }],
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                required: ['brandName'],
+                properties: {
+                  brandName: { type: 'string', example: 'Dentsply Sirona' },
+                  description: {
+                    type: 'string',
+                    nullable: true,
+                    example: 'Dental equipment and consumables',
+                  },
+                  logoUrl: { type: 'string', nullable: true, example: null },
+                  isActive: { type: 'boolean', example: true },
+                },
+              },
+            },
+          },
+        },
+        responses: {
+          201: { description: 'Brand created successfully' },
+          400: { description: 'Validation failed' },
+          401: { description: 'Authentication required' },
+          403: { description: 'Forbidden: StoreOwner role required' },
+          409: { description: 'Brand name already exists' },
+        },
+      },
+    },
+    '/admin/brands/{id}': {
+      patch: {
+        tags: ['Admin Brands'],
+        summary: 'Update an existing brand (StoreOwner only)',
+        security: [{ cookieAuth: [] }, { bearerAuth: [] }],
+        parameters: [
+          { in: 'path', name: 'id', required: true, schema: { type: 'integer', example: 1 } },
+        ],
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  brandName: { type: 'string', example: '3M Oral Care' },
+                  description: { type: 'string', nullable: true },
+                  logoUrl: { type: 'string', nullable: true },
+                  isActive: { type: 'boolean', example: true },
+                },
+              },
+            },
+          },
+        },
+        responses: {
+          200: { description: 'Brand updated successfully' },
+          400: { description: 'Validation failed' },
+          401: { description: 'Authentication required' },
+          403: { description: 'Forbidden: StoreOwner role required' },
+          404: { description: 'Brand not found' },
+          409: { description: 'Brand name already exists' },
+        },
+      },
+      delete: {
+        tags: ['Admin Brands'],
+        summary: 'Soft-delete (deactivate) a brand (StoreOwner only)',
+        security: [{ cookieAuth: [] }, { bearerAuth: [] }],
+        parameters: [
+          { in: 'path', name: 'id', required: true, schema: { type: 'integer', example: 1 } },
+        ],
+        responses: {
+          200: { description: 'Brand deactivated successfully' },
+          400: { description: 'Invalid brand ID' },
+          401: { description: 'Authentication required' },
+          403: { description: 'Forbidden: StoreOwner role required' },
+          404: { description: 'Brand not found' },
+        },
+      },
+    },
+    '/admin/products': {
+      get: {
+        tags: ['Admin Products'],
+        summary:
+          'List all products including inactive with category, brand, active, lowStock, search, and pagination (StoreOwner only)',
+        security: [{ cookieAuth: [] }, { bearerAuth: [] }],
+        parameters: [
+          { in: 'query', name: 'category', schema: { type: 'string' } },
+          { in: 'query', name: 'brand', schema: { type: 'string' } },
+          { in: 'query', name: 'active', schema: { type: 'boolean' } },
+          { in: 'query', name: 'lowStock', schema: { type: 'boolean' } },
+          { in: 'query', name: 'q', schema: { type: 'string' } },
+          { in: 'query', name: 'page', schema: { type: 'integer', minimum: 1, default: 1 } },
+          {
+            in: 'query',
+            name: 'limit',
+            schema: { type: 'integer', minimum: 1, maximum: 100, default: 20 },
+          },
+        ],
+        responses: {
+          200: { description: 'Admin products list fetched successfully' },
+          400: { description: 'Validation failed' },
+          401: { description: 'Authentication required' },
+          403: { description: 'Forbidden: StoreOwner role required' },
+        },
+      },
+      post: {
+        tags: ['Admin Products'],
+        summary: 'Create a product with initial stock inside a transaction (StoreOwner only)',
+        security: [{ cookieAuth: [] }, { bearerAuth: [] }],
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                required: ['productName', 'sku', 'price', 'categoryId', 'brandId'],
+                properties: {
+                  productName: { type: 'string', example: 'Composite Kit Pro' },
+                  sku: { type: 'string', example: 'DEN-CMP-001' },
+                  description: { type: 'string', nullable: true },
+                  price: { type: 'number', minimum: 0.01, example: 149.99 },
+                  categoryId: { type: 'integer', example: 1 },
+                  brandId: { type: 'integer', example: 1 },
+                  isActive: { type: 'boolean', example: true },
+                  inventoryId: { type: 'integer', example: 1 },
+                  quantityInStock: { type: 'integer', minimum: 0, example: 25 },
+                  reorderLevel: { type: 'integer', minimum: 0, example: 5 },
+                },
+              },
+            },
+          },
+        },
+        responses: {
+          201: { description: 'Product created successfully' },
+          400: { description: 'Validation failed' },
+          401: { description: 'Authentication required' },
+          403: { description: 'Forbidden: StoreOwner role required' },
+          404: { description: 'Category, Brand, or Inventory not found' },
+          409: { description: 'Product SKU already exists' },
+        },
+      },
+    },
+    '/roles': {
+      get: {
+        tags: ['Roles'],
+        summary: 'Get staff roles lookup for the staff form (StoreOwner only)',
+        security: [{ cookieAuth: [] }, { bearerAuth: [] }],
+        parameters: [
+          {
+            in: 'query',
+            name: 'scope',
+            schema: { type: 'string', enum: ['staff', 'all'], default: 'staff' },
+            description: 'Return staff roles by default or all roles when set to all',
+          },
+          {
+            in: 'query',
+            name: 'includeCustomer',
+            schema: { type: 'boolean', default: false },
+            description: 'Include Customer role if true',
+          },
+        ],
+        responses: {
+          200: {
+            description: 'Roles fetched successfully',
+            content: {
+              'application/json': {
+                example: {
+                  success: true,
+                  data: {
+                    roles: [
+                      {
+                        id: 1,
+                        roleName: 'StoreOwner',
+                        name: 'StoreOwner',
+                        label: 'Store Owner',
+                        description:
+                          'Full store administration, staff management, and store settings access',
+                      },
+                      {
+                        id: 2,
+                        roleName: 'OrdersAdmin',
+                        name: 'OrdersAdmin',
+                        label: 'Orders Admin',
+                        description:
+                          'Order processing, fulfillment, and order status management access',
+                      },
+                    ],
+                  },
+                  message: 'Roles fetched successfully',
+                  errors: null,
+                },
+              },
+            },
+          },
+          400: {
+            description: 'Invalid query parameters',
+            content: {
+              'application/json': {
+                schema: { $ref: '#/components/schemas/ErrorResponse' },
+              },
+            },
+          },
+          401: {
+            description: 'Authentication required',
+            content: {
+              'application/json': {
+                schema: { $ref: '#/components/schemas/ErrorResponse' },
+              },
+            },
+          },
+          403: {
+            description: 'Forbidden: StoreOwner role required',
+            content: {
+              'application/json': {
+                schema: { $ref: '#/components/schemas/ErrorResponse' },
+              },
+            },
+          },
+        },
+      },
+    },
     '/categories': {
       get: {
-        tags: ['Catalog'],
-        summary: 'List active categories',
+        tags: ['Categories'],
+        summary: 'List active public categories',
         responses: {
           200: {
             description: 'Active categories list',
@@ -794,15 +1398,18 @@ const swaggerDefinition = {
               'application/json': {
                 example: {
                   success: true,
-                  data: [
-                    {
-                      id: 1,
-                      categoryName: 'Endodontics',
-                      description: 'Root canal instruments, files, and obturation supplies',
-                      imageUrl: '/images/categories/endodontics.jpg',
-                      isActive: true,
-                    },
-                  ],
+                  data: {
+                    categories: [
+                      {
+                        id: 1,
+                        categoryName: 'Dental Instruments',
+                        slug: 'dental-instruments',
+                        description: 'Surgical and diagnostic dental tools',
+                        imageUrl: null,
+                        isActive: true,
+                      },
+                    ],
+                  },
                   message: 'Categories fetched successfully',
                   errors: null,
                 },
@@ -812,76 +1419,190 @@ const swaggerDefinition = {
         },
       },
     },
-    '/brands': {
+    '/categories/{slug}': {
       get: {
-        tags: ['Catalog'],
-        summary: 'List active brands',
+        tags: ['Categories'],
+        summary: 'Get an active public category by slug or ID',
+        parameters: [
+          {
+            in: 'path',
+            name: 'slug',
+            required: true,
+            schema: { type: 'string', example: 'dental-instruments' },
+          },
+        ],
         responses: {
           200: {
-            description: 'Active brands list',
+            description: 'Category details',
             content: {
               'application/json': {
                 example: {
                   success: true,
-                  data: [
-                    {
+                  data: {
+                    category: {
                       id: 1,
-                      brandName: '3M ESPE',
-                      logoUrl: '/images/brands/3m-espe.png',
+                      categoryName: 'Dental Instruments',
+                      slug: 'dental-instruments',
+                      description: 'Surgical and diagnostic dental tools',
+                      imageUrl: null,
                       isActive: true,
                     },
-                  ],
-                  message: 'Brands fetched successfully',
+                  },
+                  message: 'Category fetched successfully',
                   errors: null,
                 },
+              },
+            },
+          },
+          400: {
+            description: 'Invalid slug format',
+            content: {
+              'application/json': {
+                schema: { $ref: '#/components/schemas/ErrorResponse' },
+              },
+            },
+          },
+          404: {
+            description: 'Category not found or inactive',
+            content: {
+              'application/json': {
+                schema: { $ref: '#/components/schemas/ErrorResponse' },
               },
             },
           },
         },
       },
     },
-    '/products': {
+    '/brands': {
       get: {
-        tags: ['Catalog'],
-        summary: 'List active products with filters, sorting, and pagination',
+        tags: ['Brands'],
+        summary: 'List all active public brands',
+        responses: {
+          200: { description: 'Active brands fetched successfully' },
+        },
+      },
+    },
+    '/brands/{id}': {
+      get: {
+        tags: ['Brands'],
+        summary: 'Get an active public brand by ID',
         parameters: [
-          { in: 'query', name: 'categoryId', schema: { type: 'integer' } },
-          { in: 'query', name: 'brandId', schema: { type: 'integer' } },
-          { in: 'query', name: 'q', schema: { type: 'string' } },
-          { in: 'query', name: 'page', schema: { type: 'integer', default: 1 } },
-          { in: 'query', name: 'pageSize', schema: { type: 'integer', default: 12 } },
+          { in: 'path', name: 'id', required: true, schema: { type: 'integer', example: 1 } },
         ],
         responses: {
-          200: {
-            description: 'Paginated products list',
-            content: {
-              'application/json': {
-                example: {
-                  success: true,
-                  data: {
-                    items: [
-                      {
-                        id: 1,
-                        productName: 'Filtek Universal Restorative Composite Syringe',
-                        sku: 'DEN-COMP-001',
-                        price: '1450.00',
-                        inStock: true,
-                        primaryImage: '/images/products/composite-syringe-1.jpg',
-                      },
-                    ],
-                    meta: {
-                      page: 1,
-                      pageSize: 12,
-                      total: 4,
-                      totalPages: 1,
-                    },
-                  },
-                  message: 'Products fetched successfully',
-                  errors: null,
-                },
-              },
+          200: { description: 'Brand fetched successfully' },
+          400: { description: 'Invalid brand ID' },
+          404: { description: 'Brand not found or inactive' },
+        },
+      },
+    },
+    '/products': {
+      get: {
+        tags: ['Products'],
+        summary: 'List active public products with filtering, search, sorting, and pagination',
+        parameters: [
+          { in: 'query', name: 'category', schema: { type: 'string' } },
+          { in: 'query', name: 'brand', schema: { type: 'string' } },
+          { in: 'query', name: 'minPrice', schema: { type: 'number', minimum: 0 } },
+          { in: 'query', name: 'maxPrice', schema: { type: 'number', minimum: 0 } },
+          { in: 'query', name: 'inStock', schema: { type: 'boolean' } },
+          { in: 'query', name: 'q', schema: { type: 'string' } },
+          {
+            in: 'query',
+            name: 'sort',
+            schema: {
+              type: 'string',
+              enum: ['price_asc', 'price_desc', 'newest', 'name'],
+              default: 'newest',
             },
           },
+          { in: 'query', name: 'page', schema: { type: 'integer', minimum: 1, default: 1 } },
+          {
+            in: 'query',
+            name: 'limit',
+            schema: { type: 'integer', minimum: 1, maximum: 100, default: 20 },
+          },
+        ],
+        responses: {
+          200: { description: 'Active products list with pagination metadata' },
+          400: { description: 'Validation failed' },
+        },
+      },
+    },
+    '/products/{id}': {
+      get: {
+        tags: ['Products'],
+        summary: 'Get active public product details by ID',
+        parameters: [
+          {
+            in: 'path',
+            name: 'id',
+            required: true,
+            schema: { type: 'integer', minimum: 1, example: 1 },
+          },
+        ],
+        responses: {
+          200: { description: 'Product details fetched successfully' },
+          400: { description: 'Validation failed' },
+          404: { description: 'Product not found or inactive' },
+        },
+      },
+    },
+    '/products/{id}/related': {
+      get: {
+        tags: ['Products'],
+        summary: 'Get active related products in the same category excluding the product itself',
+        parameters: [
+          {
+            in: 'path',
+            name: 'id',
+            required: true,
+            schema: { type: 'integer', minimum: 1, example: 1 },
+          },
+          {
+            in: 'query',
+            name: 'limit',
+            schema: { type: 'integer', minimum: 1, maximum: 20, default: 8 },
+          },
+        ],
+        responses: {
+          200: { description: 'Related products fetched successfully' },
+          400: { description: 'Validation failed' },
+          404: { description: 'Product not found or inactive' },
+        },
+      },
+    },
+    '/products/featured': {
+      get: {
+        tags: ['Products'],
+        summary: 'Get featured active products for the Home page',
+        parameters: [
+          {
+            in: 'query',
+            name: 'limit',
+            schema: { type: 'integer', minimum: 1, maximum: 20, default: 8 },
+          },
+        ],
+        responses: {
+          200: { description: 'Featured products fetched successfully' },
+          400: { description: 'Validation failed' },
+        },
+      },
+    },
+    '/products/new': {
+      get: {
+        tags: ['Products'],
+        summary: 'Get newest active products for the Home page',
+        parameters: [
+          {
+            in: 'query',
+            name: 'limit',
+            schema: { type: 'integer', minimum: 1, maximum: 20, default: 8 },
+          },
+        ],
+        responses: {
+          200: { description: 'New products fetched successfully' },
+          400: { description: 'Validation failed' },
         },
       },
     },
