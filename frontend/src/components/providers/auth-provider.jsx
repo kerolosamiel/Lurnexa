@@ -9,25 +9,10 @@ import React, {
   useRef,
   useState,
 } from 'react';
-import { mockAuthAdapter } from '@/lib/auth/auth-adapter.js';
+import { apiAuthAdapter } from '@/lib/auth/api-auth-adapter.js';
 
 const AuthContext = createContext(null);
 
-// In production, never silently authenticate through the development mock.
-const unconfiguredProductionAdapter = Object.freeze({
-  async getSession() {
-    throw new Error('Authentication is not configured. Connect the real auth adapter.');
-  },
-  async login() {
-    throw new Error('Authentication is not configured. Connect the real auth adapter.');
-  },
-  async logout() {
-    throw new Error('Authentication is not configured. Connect the real auth adapter.');
-  },
-  async refreshSession() {
-    throw new Error('Authentication is not configured. Connect the real auth adapter.');
-  },
-});
 
 function getUserFromSession(session) {
   return session && session.user && typeof session.user === 'object'
@@ -40,11 +25,7 @@ function toError(cause, fallbackMessage) {
 }
 
 export function AuthProvider({ children, adapter }) {
-  const resolvedAdapter = adapter ?? (
-    process.env.NODE_ENV === 'production'
-      ? unconfiguredProductionAdapter
-      : mockAuthAdapter
-  );
+  const resolvedAdapter = adapter ?? apiAuthAdapter;
 
   const [user, setUser] = useState(null);
   const [status, setStatus] = useState('loading');
