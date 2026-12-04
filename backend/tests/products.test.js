@@ -115,4 +115,63 @@ describe('Product list endpoint (KE-038)', () => {
     expect(res.statusCode).toBe(400);
     expect(res.body.success).toBe(false);
   });
+
+  test('KE-039: GET /products/:id returns images ordered by DisplayOrder, brand, category, stockStatus, and ratingSummary', async () => {
+    const suffix = Date.now();
+    const product = await prisma.product.create({
+      data: {
+        productName: `Detail Scaler ${suffix}`,
+        description: 'Full product detail test',
+        sku: `SKU-DET-${suffix}`,
+        price: 320,
+        isActive: true,
+        categoryId,
+        brandId,
+        productImages: {
+          create: [
+            { imageUrl: '/uploads/products/order-2.png', isPrimary: false, displayOrder: 2 },
+            { imageUrl: '/uploads/products/order-1.png', isPrimary: true, displayOrder: 1 },
+          ],
+        },
+      },
+    });
+    createdProductIds.push(product.id);
+
+    const res = await request(app).get(`/products/${product.id}`);
+
+    expect(res.statusCode).toBe(200);
+    expect(res.body.success).toBe(true);
+    expect(res.body.data.product.id).toBe(product.id);
+    expect(res.body.data.product.images.map((i) => i.displayOrder)).toEqual([1, 2]);
+    expect(res.body.data.product.brand.id).toBe(brandId);
+    expect(res.body.data.product.category.id).toBe(categoryId);
+    expect(typeof res.body.data.product.stockStatus).toBe('string');
+    expect(res.body.data.product.ratingSummary).toMatchObject({
+      averageRating: 0,
+      totalReviews: 0,
+    });
+  });
+
+  test('KE-039: GET /products/:id returns 404 for inactive or missing product', async () => {
+    const suffix = Date.now();
+    const inactive = await prisma.product.create({
+      data: {
+        productName: `Inactive Detail ${suffix}`,
+        sku: `SKU-INACT-${suffix}`,
+        price: 150,
+        isActive: false,
+        categoryId,
+        brandId,
+      },
+    });
+    createdProductIds.push(inactive.id);
+
+    const inactiveRes = await request(app).get(`/products/${inactive.id}`);
+    expect(inactiveRes.statusCode).toBe(404);
+    expect(inactiveRes.body.success).toBe(false);
+
+    const missingRes = await request(app).get('/products/999999999');
+    expect(missingRes.statusCode).toBe(404);
+    expect(missingRes.body.success).toBe(false);
+  });
 });

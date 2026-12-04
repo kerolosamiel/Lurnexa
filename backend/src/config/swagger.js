@@ -1466,6 +1466,25 @@ const swaggerDefinition = {
         },
       },
     },
+    '/products/{id}': {
+      get: {
+        tags: ['Products'],
+        summary: 'Get active public product details by ID',
+        parameters: [
+          {
+            in: 'path',
+            name: 'id',
+            required: true,
+            schema: { type: 'integer', minimum: 1, example: 1 },
+          },
+        ],
+        responses: {
+          200: { description: 'Product details fetched successfully' },
+          400: { description: 'Validation failed' },
+          404: { description: 'Product not found or inactive' },
+        },
+      },
+    },
     '/orders': {
       post: {
         tags: ['Orders & Billing'],

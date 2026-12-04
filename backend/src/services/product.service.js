@@ -82,6 +82,129 @@ function formatProductListItem(product) {
   };
 }
 
+function buildWhereClause(query, categoryIds, brandIds) {
+  const where = {
+    isActive: true,
+    category: { isActive: true },
+    brand: { isActive: true },
+  };
+
+  if (categoryIds !== null) {
+    where.categoryId = categoryIds.length > 0 ? { in: categoryIds } : -1;
+  }
+
+  if (brandIds !== null) {
+    where.brandId = brandIds.length > 0 ? { in: brandIds } : -1;
+  }
+
+  if (query.minPrice !== undefined || query.maxPrice !== undefined) {
+    where.price = {};
+    if (query.minPrice !== undefined) where.price.gte = query.minPrice;
+    if (query.maxPrice !== undefined) where.price.lte = query.maxPrice;
+  }
+
+  if (query.q) {
+    const searchTerm = query.q;
+    where.OR = [
+      { productName: { contains: searchTerm } },
+      { sku: { contains: searchTerm } },
+      { description: { contains: searchTerm } },
+    ];
+  }
+
+  return where;
+}
+
+function buildOrderBy(sortKey) {
+  switch (sortKey) {
+    case 'price_asc':
+      return [{ price: 'asc' }, { id: 'asc' }];
+    case 'price_desc':
+      return [{ price: 'desc' }, { id: 'asc' }];
+    case 'name':
+      return [{ productName: 'asc' }, { id: 'asc' }];
+    case 'newest':
+    default:
+      return [{ createdAt: 'desc' }, { id: 'desc' }];
+  }
+}
+
+function buildRatingSummary(reviews = []) {
+  const approved = (Array.isArray(reviews) ? reviews : []).filter((r) => Boolean(r.isApproved));
+
+  const breakdown = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
+  for (const rev of approved) {
+    const score = Number(rev.rating);
+    if (score >= 1 && score <= 5) {
+      breakdown[score] += 1;
+    }
+  }
+
+  const totalReviews = approved.length;
+  const averageRating =
+    totalReviews === 0
+      ? 0
+      : roundTwoDecimals(
+          approved.reduce((sum, r) => sum + Number(r.rating || 0), 0) / totalReviews
+        );
+
+  return {
+    averageRating,
+    totalReviews,
+    breakdown,
+  };
+}
+
+function formatProductDetails(product) {
+  const images = [...(Array.isArray(product.productImages) ? product.productImages : [])]
+    .sort(
+      (a, b) =>
+        Number(a.displayOrder ?? 0) - Number(b.displayOrder ?? 0) || Number(a.id) - Number(b.id)
+    )
+    .map((img) => ({
+      id: img.id,
+      imageUrl: img.imageUrl,
+      isPrimary: Boolean(img.isPrimary),
+      displayOrder: Number(img.displayOrder ?? 0),
+    }));
+
+  const { stockQuantity, inStock, stockStatus } = resolveStockInfo(product.itemsInventory);
+  const ratingSummary = buildRatingSummary(product.reviews);
+
+  return {
+    id: product.id,
+    productName: product.productName,
+    description: product.description ?? null,
+    sku: product.sku,
+    price: roundTwoDecimals(Number(product.price)),
+    isActive: Boolean(product.isActive),
+    createdAt: product.createdAt,
+    updatedAt: product.updatedAt ?? null,
+    category: product.category
+      ? {
+          id: product.category.id,
+          categoryName: product.category.categoryName,
+          description: product.category.description ?? null,
+          imageUrl: product.category.imageUrl ?? null,
+          slug: slugify(product.category.categoryName) || String(product.category.id),
+        }
+      : { id: product.categoryId },
+    brand: product.brand
+      ? {
+          id: product.brand.id,
+          brandName: product.brand.brandName,
+          logoUrl: product.brand.logoUrl ?? null,
+        }
+      : { id: product.brandId },
+    images,
+    primaryImage: (images.find((img) => img.isPrimary) || images[0])?.imageUrl ?? null,
+    stockQuantity,
+    inStock,
+    stockStatus,
+    ratingSummary,
+  };
+}
+
 async function resolveCategoryFilterIds(categoryParam) {
   if (!categoryParam) return null;
 
@@ -149,53 +272,6 @@ async function resolveBrandFilterIds(brandParam) {
   }
 
   return Array.from(ids);
-}
-
-function buildWhereClause(query, categoryIds, brandIds) {
-  const where = {
-    isActive: true,
-    category: { isActive: true },
-    brand: { isActive: true },
-  };
-
-  if (categoryIds !== null) {
-    where.categoryId = categoryIds.length > 0 ? { in: categoryIds } : -1;
-  }
-
-  if (brandIds !== null) {
-    where.brandId = brandIds.length > 0 ? { in: brandIds } : -1;
-  }
-
-  if (query.minPrice !== undefined || query.maxPrice !== undefined) {
-    where.price = {};
-    if (query.minPrice !== undefined) where.price.gte = query.minPrice;
-    if (query.maxPrice !== undefined) where.price.lte = query.maxPrice;
-  }
-
-  if (query.q) {
-    const searchTerm = query.q;
-    where.OR = [
-      { productName: { contains: searchTerm } },
-      { sku: { contains: searchTerm } },
-      { description: { contains: searchTerm } },
-    ];
-  }
-
-  return where;
-}
-
-function buildOrderBy(sortKey) {
-  switch (sortKey) {
-    case 'price_asc':
-      return [{ price: 'asc' }, { id: 'asc' }];
-    case 'price_desc':
-      return [{ price: 'desc' }, { id: 'asc' }];
-    case 'name':
-      return [{ productName: 'asc' }, { id: 'asc' }];
-    case 'newest':
-    default:
-      return [{ createdAt: 'desc' }, { id: 'desc' }];
-  }
 }
 
 async function listPublicProducts(query = {}) {
@@ -278,6 +354,65 @@ async function listPublicProducts(query = {}) {
   };
 }
 
+async function getPublicProductById(productId) {
+  const id = Number(productId);
+
+  const product = await prisma.product.findFirst({
+    where: {
+      id,
+      isActive: true,
+      category: { isActive: true },
+      brand: { isActive: true },
+    },
+    include: {
+      category: {
+        select: {
+          id: true,
+          categoryName: true,
+          description: true,
+          imageUrl: true,
+        },
+      },
+      brand: {
+        select: {
+          id: true,
+          brandName: true,
+          logoUrl: true,
+        },
+      },
+      productImages: {
+        select: {
+          id: true,
+          imageUrl: true,
+          isPrimary: true,
+          displayOrder: true,
+        },
+      },
+      itemsInventory: {
+        select: {
+          quantityInStock: true,
+          reorderLevel: true,
+        },
+      },
+      reviews: {
+        select: {
+          rating: true,
+          isApproved: true,
+        },
+      },
+    },
+  });
+
+  if (!product) {
+    const notFoundErr = new Error('Product not found');
+    notFoundErr.statusCode = 404;
+    throw notFoundErr;
+  }
+
+  return formatProductDetails(product);
+}
+
 module.exports = {
   listPublicProducts,
+  getPublicProductById,
 };

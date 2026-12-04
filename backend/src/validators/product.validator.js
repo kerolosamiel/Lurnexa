@@ -23,6 +23,11 @@ const listProductsQuerySchema = z
     }
   );
 
+const productIdParamSchema = z.object({
+  id: z.coerce.number().int().positive('Product ID must be a positive integer'),
+});
+
 module.exports = {
   listProductsQuerySchema,
+  productIdParamSchema,
 };
