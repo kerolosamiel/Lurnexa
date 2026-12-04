@@ -1245,6 +1245,33 @@ const swaggerDefinition = {
         },
       },
     },
+    '/admin/products': {
+      get: {
+        tags: ['Admin Products'],
+        summary:
+          'List all products including inactive with category, brand, active, lowStock, search, and pagination (StoreOwner only)',
+        security: [{ cookieAuth: [] }, { bearerAuth: [] }],
+        parameters: [
+          { in: 'query', name: 'category', schema: { type: 'string' } },
+          { in: 'query', name: 'brand', schema: { type: 'string' } },
+          { in: 'query', name: 'active', schema: { type: 'boolean' } },
+          { in: 'query', name: 'lowStock', schema: { type: 'boolean' } },
+          { in: 'query', name: 'q', schema: { type: 'string' } },
+          { in: 'query', name: 'page', schema: { type: 'integer', minimum: 1, default: 1 } },
+          {
+            in: 'query',
+            name: 'limit',
+            schema: { type: 'integer', minimum: 1, maximum: 100, default: 20 },
+          },
+        ],
+        responses: {
+          200: { description: 'Admin products list fetched successfully' },
+          400: { description: 'Validation failed' },
+          401: { description: 'Authentication required' },
+          403: { description: 'Forbidden: StoreOwner role required' },
+        },
+      },
+    },
     '/roles': {
       get: {
         tags: ['Roles'],
