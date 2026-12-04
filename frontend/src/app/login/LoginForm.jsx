@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useId, useRef, useState } from "react";
+import { useAuth } from "@/lib/auth/index.js";
+import { getLoginFailure } from "@/lib/auth/login-error.js";
 import { safeReturnUrl } from "./return-url";
 
 const focus =
@@ -16,7 +18,8 @@ const linkClass = `font-semibold text-primary underline underline-offset-4 ${foc
  * the provider has established the session, and rejects on failure. The
  * provider owns request mapping, response validation, and session handling.
  */
-export default function LoginForm({ authenticate }) {
+export default function LoginForm() {
+  const { login } = useAuth();
   const router = useRouter();
   const searchParams = useSearchParams();
   const emailId = useId();
@@ -46,19 +49,16 @@ export default function LoginForm({ authenticate }) {
       return;
     }
 
-    if (!authenticate) {
-      setMessage("Sign-in is currently unavailable. Please try again later.");
-      return;
-    }
-
     const returnTo = safeReturnUrl(searchParams.get("returnTo"));
     pending.current = true;
     setLoading(true);
     try {
-      await authenticate({ email: address, password: password.value });
+      await login({ email: address, password: password.value });
       router.replace(returnTo);
-    } catch {
-      setMessage("We couldn’t sign you in. Check your details and try again.");
+    } catch (error) {
+      const failure = getLoginFailure(error);
+      setErrors(failure.fieldErrors);
+      setMessage(failure.message);
     } finally {
       pending.current = false;
       setLoading(false);
