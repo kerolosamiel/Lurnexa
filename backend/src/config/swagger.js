@@ -1271,6 +1271,42 @@ const swaggerDefinition = {
           403: { description: 'Forbidden: StoreOwner role required' },
         },
       },
+      post: {
+        tags: ['Admin Products'],
+        summary: 'Create a product with initial stock inside a transaction (StoreOwner only)',
+        security: [{ cookieAuth: [] }, { bearerAuth: [] }],
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                required: ['productName', 'sku', 'price', 'categoryId', 'brandId'],
+                properties: {
+                  productName: { type: 'string', example: 'Composite Kit Pro' },
+                  sku: { type: 'string', example: 'DEN-CMP-001' },
+                  description: { type: 'string', nullable: true },
+                  price: { type: 'number', minimum: 0.01, example: 149.99 },
+                  categoryId: { type: 'integer', example: 1 },
+                  brandId: { type: 'integer', example: 1 },
+                  isActive: { type: 'boolean', example: true },
+                  inventoryId: { type: 'integer', example: 1 },
+                  quantityInStock: { type: 'integer', minimum: 0, example: 25 },
+                  reorderLevel: { type: 'integer', minimum: 0, example: 5 },
+                },
+              },
+            },
+          },
+        },
+        responses: {
+          201: { description: 'Product created successfully' },
+          400: { description: 'Validation failed' },
+          401: { description: 'Authentication required' },
+          403: { description: 'Forbidden: StoreOwner role required' },
+          404: { description: 'Category, Brand, or Inventory not found' },
+          409: { description: 'Product SKU already exists' },
+        },
+      },
     },
     '/roles': {
       get: {
