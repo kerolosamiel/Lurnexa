@@ -1041,6 +1041,85 @@ const swaggerDefinition = {
         },
       },
     },
+    '/roles': {
+      get: {
+        tags: ['Roles'],
+        summary: 'Get staff roles lookup for the staff form (StoreOwner only)',
+        security: [{ cookieAuth: [] }, { bearerAuth: [] }],
+        parameters: [
+          {
+            in: 'query',
+            name: 'scope',
+            schema: { type: 'string', enum: ['staff', 'all'], default: 'staff' },
+            description: 'Return staff roles by default or all roles when set to all',
+          },
+          {
+            in: 'query',
+            name: 'includeCustomer',
+            schema: { type: 'boolean', default: false },
+            description: 'Include Customer role if true',
+          },
+        ],
+        responses: {
+          200: {
+            description: 'Roles fetched successfully',
+            content: {
+              'application/json': {
+                example: {
+                  success: true,
+                  data: {
+                    roles: [
+                      {
+                        id: 1,
+                        roleName: 'StoreOwner',
+                        name: 'StoreOwner',
+                        label: 'Store Owner',
+                        description:
+                          'Full store administration, staff management, and store settings access',
+                      },
+                      {
+                        id: 2,
+                        roleName: 'OrdersAdmin',
+                        name: 'OrdersAdmin',
+                        label: 'Orders Admin',
+                        description:
+                          'Order processing, fulfillment, and order status management access',
+                      },
+                    ],
+                  },
+                  message: 'Roles fetched successfully',
+                  errors: null,
+                },
+              },
+            },
+          },
+          400: {
+            description: 'Invalid query parameters',
+            content: {
+              'application/json': {
+                schema: { $ref: '#/components/schemas/ErrorResponse' },
+              },
+            },
+          },
+          401: {
+            description: 'Authentication required',
+            content: {
+              'application/json': {
+                schema: { $ref: '#/components/schemas/ErrorResponse' },
+              },
+            },
+          },
+          403: {
+            description: 'Forbidden: StoreOwner role required',
+            content: {
+              'application/json': {
+                schema: { $ref: '#/components/schemas/ErrorResponse' },
+              },
+            },
+          },
+        },
+      },
+    },
     '/categories': {
       get: {
         tags: ['Catalog'],
