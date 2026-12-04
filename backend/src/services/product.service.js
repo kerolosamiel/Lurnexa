@@ -412,7 +412,67 @@ async function getPublicProductById(productId) {
   return formatProductDetails(product);
 }
 
+async function getRelatedProductsById(productId, options = {}) {
+  const id = Number(productId);
+  const limit = Number(options.limit) || 8;
+
+  const baseProduct = await prisma.product.findFirst({
+    where: {
+      id,
+      isActive: true,
+      category: { isActive: true },
+      brand: { isActive: true },
+    },
+    select: {
+      id: true,
+      categoryId: true,
+      brandId: true,
+    },
+  });
+
+  if (!baseProduct) {
+    const notFoundErr = new Error('Product not found');
+    notFoundErr.statusCode = 404;
+    throw notFoundErr;
+  }
+
+  const relatedRows = await prisma.product.findMany({
+    where: {
+      id: { not: baseProduct.id },
+      categoryId: baseProduct.categoryId,
+      isActive: true,
+      category: { isActive: true },
+      brand: { isActive: true },
+    },
+    orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+    take: limit,
+    include: {
+      category: {
+        select: { id: true, categoryName: true },
+      },
+      brand: {
+        select: { id: true, brandName: true, logoUrl: true },
+      },
+      productImages: {
+        select: { id: true, imageUrl: true, isPrimary: true, displayOrder: true },
+      },
+      itemsInventory: {
+        select: { quantityInStock: true, reorderLevel: true },
+      },
+    },
+  });
+
+  const items = relatedRows.map(formatProductListItem);
+
+  return {
+    productId: baseProduct.id,
+    categoryId: baseProduct.categoryId,
+    items,
+  };
+}
+
 module.exports = {
   listPublicProducts,
   getPublicProductById,
+  getRelatedProductsById,
 };

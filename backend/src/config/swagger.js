@@ -1485,6 +1485,30 @@ const swaggerDefinition = {
         },
       },
     },
+    '/products/{id}/related': {
+      get: {
+        tags: ['Products'],
+        summary: 'Get active related products in the same category excluding the product itself',
+        parameters: [
+          {
+            in: 'path',
+            name: 'id',
+            required: true,
+            schema: { type: 'integer', minimum: 1, example: 1 },
+          },
+          {
+            in: 'query',
+            name: 'limit',
+            schema: { type: 'integer', minimum: 1, maximum: 20, default: 8 },
+          },
+        ],
+        responses: {
+          200: { description: 'Related products fetched successfully' },
+          400: { description: 'Validation failed' },
+          404: { description: 'Product not found or inactive' },
+        },
+      },
+    },
     '/orders': {
       post: {
         tags: ['Orders & Billing'],

@@ -2,6 +2,14 @@ const { z } = require('zod');
 
 const booleanOrStringBool = z.union([z.boolean(), z.enum(['true', 'false'])]);
 
+const productIdParamSchema = z.object({
+  id: z.coerce.number().int().positive('Product ID must be a positive integer'),
+});
+
+const relatedProductsQuerySchema = z.object({
+  limit: z.coerce.number().int().min(1).max(20).default(8),
+});
+
 const listProductsQuerySchema = z
   .object({
     category: z.string().trim().max(200).optional(),
@@ -23,11 +31,8 @@ const listProductsQuerySchema = z
     }
   );
 
-const productIdParamSchema = z.object({
-  id: z.coerce.number().int().positive('Product ID must be a positive integer'),
-});
-
 module.exports = {
-  listProductsQuerySchema,
   productIdParamSchema,
+  relatedProductsQuerySchema,
+  listProductsQuerySchema,
 };
