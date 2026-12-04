@@ -1,5 +1,20 @@
 const { prisma } = require('../config/prisma');
 
+const HOME_PRODUCT_INCLUDE = {
+  category: {
+    select: { id: true, categoryName: true },
+  },
+  brand: {
+    select: { id: true, brandName: true, logoUrl: true },
+  },
+  productImages: {
+    select: { id: true, imageUrl: true, isPrimary: true, displayOrder: true },
+  },
+  itemsInventory: {
+    select: { quantityInStock: true, reorderLevel: true },
+  },
+};
+
 function parseBooleanFlag(value) {
   if (typeof value === 'boolean') return value;
   if (value === 'true') return true;
@@ -471,8 +486,54 @@ async function getRelatedProductsById(productId, options = {}) {
   };
 }
 
+async function listFeaturedProducts(options = {}) {
+  const limit = Number(options.limit) || 8;
+
+  const rows = await prisma.product.findMany({
+    where: {
+      isActive: true,
+      category: { isActive: true },
+      brand: { isActive: true },
+    },
+    orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+    include: HOME_PRODUCT_INCLUDE,
+  });
+
+  const formatted = rows.map(formatProductListItem);
+  formatted.sort((a, b) => {
+    if (a.inStock !== b.inStock) {
+      return a.inStock ? -1 : 1;
+    }
+    return 0;
+  });
+
+  const items = formatted.slice(0, limit);
+  return { items };
+}
+
+async function listNewProducts(options = {}) {
+  const limit = Number(options.limit) || 8;
+
+  const rows = await prisma.product.findMany({
+    where: {
+      isActive: true,
+      category: { isActive: true },
+      brand: { isActive: true },
+    },
+    orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+    take: limit,
+    include: HOME_PRODUCT_INCLUDE,
+  });
+
+  return {
+    items: rows.map(formatProductListItem),
+  };
+}
+
 module.exports = {
   listPublicProducts,
   getPublicProductById,
   getRelatedProductsById,
+  listFeaturedProducts,
+  listNewProducts,
 };

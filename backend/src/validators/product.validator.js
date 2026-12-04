@@ -31,8 +31,13 @@ const listProductsQuerySchema = z
     }
   );
 
+const homeProductsQuerySchema = z.object({
+  limit: z.coerce.number().int().min(1).max(20).default(8),
+});
+
 module.exports = {
   productIdParamSchema,
   relatedProductsQuerySchema,
   listProductsQuerySchema,
+  homeProductsQuerySchema,
 };

@@ -1509,6 +1509,40 @@ const swaggerDefinition = {
         },
       },
     },
+    '/products/featured': {
+      get: {
+        tags: ['Products'],
+        summary: 'Get featured active products for the Home page',
+        parameters: [
+          {
+            in: 'query',
+            name: 'limit',
+            schema: { type: 'integer', minimum: 1, maximum: 20, default: 8 },
+          },
+        ],
+        responses: {
+          200: { description: 'Featured products fetched successfully' },
+          400: { description: 'Validation failed' },
+        },
+      },
+    },
+    '/products/new': {
+      get: {
+        tags: ['Products'],
+        summary: 'Get newest active products for the Home page',
+        parameters: [
+          {
+            in: 'query',
+            name: 'limit',
+            schema: { type: 'integer', minimum: 1, maximum: 20, default: 8 },
+          },
+        ],
+        responses: {
+          200: { description: 'New products fetched successfully' },
+          400: { description: 'Validation failed' },
+        },
+      },
+    },
     '/orders': {
       post: {
         tags: ['Orders & Billing'],
