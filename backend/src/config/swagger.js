@@ -1122,8 +1122,8 @@ const swaggerDefinition = {
     },
     '/categories': {
       get: {
-        tags: ['Catalog'],
-        summary: 'List active categories',
+        tags: ['Categories'],
+        summary: 'List active public categories',
         responses: {
           200: {
             description: 'Active categories list',
@@ -1131,18 +1131,75 @@ const swaggerDefinition = {
               'application/json': {
                 example: {
                   success: true,
-                  data: [
-                    {
-                      id: 1,
-                      categoryName: 'Endodontics',
-                      description: 'Root canal instruments, files, and obturation supplies',
-                      imageUrl: '/images/categories/endodontics.jpg',
-                      isActive: true,
-                    },
-                  ],
+                  data: {
+                    categories: [
+                      {
+                        id: 1,
+                        categoryName: 'Dental Instruments',
+                        slug: 'dental-instruments',
+                        description: 'Surgical and diagnostic dental tools',
+                        imageUrl: null,
+                        isActive: true,
+                      },
+                    ],
+                  },
                   message: 'Categories fetched successfully',
                   errors: null,
                 },
+              },
+            },
+          },
+        },
+      },
+    },
+    '/categories/{slug}': {
+      get: {
+        tags: ['Categories'],
+        summary: 'Get an active public category by slug or ID',
+        parameters: [
+          {
+            in: 'path',
+            name: 'slug',
+            required: true,
+            schema: { type: 'string', example: 'dental-instruments' },
+          },
+        ],
+        responses: {
+          200: {
+            description: 'Category details',
+            content: {
+              'application/json': {
+                example: {
+                  success: true,
+                  data: {
+                    category: {
+                      id: 1,
+                      categoryName: 'Dental Instruments',
+                      slug: 'dental-instruments',
+                      description: 'Surgical and diagnostic dental tools',
+                      imageUrl: null,
+                      isActive: true,
+                    },
+                  },
+                  message: 'Category fetched successfully',
+                  errors: null,
+                },
+              },
+            },
+          },
+          400: {
+            description: 'Invalid slug format',
+            content: {
+              'application/json': {
+                schema: { $ref: '#/components/schemas/ErrorResponse' },
+              },
+            },
+          },
+          404: {
+            description: 'Category not found or inactive',
+            content: {
+              'application/json': {
+                schema: { $ref: '#/components/schemas/ErrorResponse' },
               },
             },
           },

@@ -9,6 +9,7 @@ const emailRoutes = require('./routes/email.routes');
 const userRoutes = require('./routes/user.routes');
 const adminUserRoutes = require('./routes/adminUser.routes');
 const roleRoutes = require('./routes/role.routes');
+const categoryRoutes = require('./routes/category.routes');
 
 const app = express();
 
@@ -28,6 +29,7 @@ app.use('/emails', emailRoutes);
 app.use('/users', userRoutes);
 app.use('/admin', adminUserRoutes);
 app.use('/roles', roleRoutes);
+app.use('/categories', categoryRoutes);
 
 // routes mount point
 app.use(notFoundHandler);
