@@ -1435,46 +1435,34 @@ const swaggerDefinition = {
     },
     '/products': {
       get: {
-        tags: ['Catalog'],
-        summary: 'List active products with filters, sorting, and pagination',
+        tags: ['Products'],
+        summary: 'List active public products with filtering, search, sorting, and pagination',
         parameters: [
-          { in: 'query', name: 'categoryId', schema: { type: 'integer' } },
-          { in: 'query', name: 'brandId', schema: { type: 'integer' } },
+          { in: 'query', name: 'category', schema: { type: 'string' } },
+          { in: 'query', name: 'brand', schema: { type: 'string' } },
+          { in: 'query', name: 'minPrice', schema: { type: 'number', minimum: 0 } },
+          { in: 'query', name: 'maxPrice', schema: { type: 'number', minimum: 0 } },
+          { in: 'query', name: 'inStock', schema: { type: 'boolean' } },
           { in: 'query', name: 'q', schema: { type: 'string' } },
-          { in: 'query', name: 'page', schema: { type: 'integer', default: 1 } },
-          { in: 'query', name: 'pageSize', schema: { type: 'integer', default: 12 } },
-        ],
-        responses: {
-          200: {
-            description: 'Paginated products list',
-            content: {
-              'application/json': {
-                example: {
-                  success: true,
-                  data: {
-                    items: [
-                      {
-                        id: 1,
-                        productName: 'Filtek Universal Restorative Composite Syringe',
-                        sku: 'DEN-COMP-001',
-                        price: '1450.00',
-                        inStock: true,
-                        primaryImage: '/images/products/composite-syringe-1.jpg',
-                      },
-                    ],
-                    meta: {
-                      page: 1,
-                      pageSize: 12,
-                      total: 4,
-                      totalPages: 1,
-                    },
-                  },
-                  message: 'Products fetched successfully',
-                  errors: null,
-                },
-              },
+          {
+            in: 'query',
+            name: 'sort',
+            schema: {
+              type: 'string',
+              enum: ['price_asc', 'price_desc', 'newest', 'name'],
+              default: 'newest',
             },
           },
+          { in: 'query', name: 'page', schema: { type: 'integer', minimum: 1, default: 1 } },
+          {
+            in: 'query',
+            name: 'limit',
+            schema: { type: 'integer', minimum: 1, maximum: 100, default: 20 },
+          },
+        ],
+        responses: {
+          200: { description: 'Active products list with pagination metadata' },
+          400: { description: 'Validation failed' },
         },
       },
     },

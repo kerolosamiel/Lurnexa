@@ -19,6 +19,7 @@ const roleRoutes = require('./routes/role.routes');
 const categoryRoutes = require('./routes/category.routes');
 const brandRoutes = require('./routes/brand.routes');
 const adminBrandRoutes = require('./routes/adminBrand.routes');
+const productRoutes = require('./routes/product.routes');
 
 const app = express();
 
@@ -62,6 +63,7 @@ app.use('/roles', roleRoutes);
 app.use('/categories', categoryRoutes);
 app.use('/brands', brandRoutes);
 app.use('/admin', adminBrandRoutes);
+app.use('/products', productRoutes);
 
 // routes mount point
 app.use(notFoundHandler);
