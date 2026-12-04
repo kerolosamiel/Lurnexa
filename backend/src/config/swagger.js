@@ -1041,6 +1041,126 @@ const swaggerDefinition = {
         },
       },
     },
+    '/admin/categories': {
+      get: {
+        tags: ['Admin Categories'],
+        summary:
+          'List all categories including inactive ones with filters and pagination (StoreOwner only)',
+        security: [{ cookieAuth: [] }, { bearerAuth: [] }],
+        parameters: [
+          { in: 'query', name: 'search', schema: { type: 'string' } },
+          { in: 'query', name: 'isActive', schema: { type: 'boolean' } },
+          { in: 'query', name: 'page', schema: { type: 'integer', default: 1 } },
+          { in: 'query', name: 'limit', schema: { type: 'integer', default: 20 } },
+        ],
+        responses: {
+          200: { description: 'Admin categories list' },
+          401: { description: 'Authentication required' },
+          403: { description: 'Forbidden: StoreOwner role required' },
+        },
+      },
+      post: {
+        tags: ['Admin Categories'],
+        summary: 'Create a new category with optional image upload (StoreOwner only)',
+        security: [{ cookieAuth: [] }, { bearerAuth: [] }],
+        requestBody: {
+          required: true,
+          content: {
+            'multipart/form-data': {
+              schema: {
+                type: 'object',
+                required: ['categoryName'],
+                properties: {
+                  categoryName: { type: 'string', example: 'Endodontics' },
+                  description: { type: 'string', nullable: true, example: 'Root canal supplies' },
+                  image: {
+                    type: 'string',
+                    format: 'binary',
+                    description: 'Upload image file (jpg, jpeg, png, webp - max 5MB)',
+                  },
+                  imageUrl: { type: 'string', nullable: true },
+                  isActive: { type: 'boolean', example: true },
+                },
+              },
+            },
+            'application/json': {
+              schema: {
+                type: 'object',
+                required: ['categoryName'],
+                properties: {
+                  categoryName: { type: 'string', example: 'Endodontics' },
+                  description: { type: 'string', nullable: true, example: 'Root canal supplies' },
+                  imageUrl: { type: 'string', nullable: true, example: null },
+                  isActive: { type: 'boolean', example: true },
+                },
+              },
+            },
+          },
+        },
+        responses: {
+          201: { description: 'Category created successfully' },
+          400: { description: 'Validation failed' },
+          401: { description: 'Authentication required' },
+          403: { description: 'Forbidden: StoreOwner role required' },
+          409: { description: 'Category name already exists' },
+        },
+      },
+    },
+    '/admin/categories/{id}': {
+      patch: {
+        tags: ['Admin Categories'],
+        summary: 'Update an existing category with optional image upload (StoreOwner only)',
+        security: [{ cookieAuth: [] }, { bearerAuth: [] }],
+        parameters: [
+          {
+            in: 'path',
+            name: 'id',
+            required: true,
+            schema: { type: 'integer', example: 1 },
+          },
+        ],
+        requestBody: {
+          required: true,
+          content: {
+            'multipart/form-data': {
+              schema: {
+                type: 'object',
+                properties: {
+                  categoryName: { type: 'string', example: 'Restorative Updated' },
+                  description: { type: 'string', nullable: true },
+                  image: {
+                    type: 'string',
+                    format: 'binary',
+                    description: 'Upload new image file (jpg, jpeg, png, webp - max 5MB)',
+                  },
+                  imageUrl: { type: 'string', nullable: true },
+                  isActive: { type: 'boolean', example: false },
+                },
+              },
+            },
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  categoryName: { type: 'string', example: 'Restorative Updated' },
+                  description: { type: 'string', nullable: true },
+                  imageUrl: { type: 'string', nullable: true },
+                  isActive: { type: 'boolean', example: false },
+                },
+              },
+            },
+          },
+        },
+        responses: {
+          200: { description: 'Category updated successfully' },
+          400: { description: 'Validation failed' },
+          401: { description: 'Authentication required' },
+          403: { description: 'Forbidden: StoreOwner role required' },
+          404: { description: 'Category not found' },
+          409: { description: 'Category name already exists' },
+        },
+      },
+    },
     '/roles': {
       get: {
         tags: ['Roles'],
