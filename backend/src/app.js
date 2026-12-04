@@ -1,5 +1,10 @@
 const express = require('express');
 const path = require('node:path');
+const cors = require('cors');
+const allowedOrigins = (process.env.CORS_ORIGIN || '')
+  .split(',')
+  .map((s) => s.trim())
+  .filter(Boolean);
 const { applyCoreMiddlewares, notFoundHandler } = require('./middlewares/coreMiddlewares');
 const errorHandler = require('./middlewares/errorHandler');
 const healthRoutes = require('./routes/health.routes');
@@ -25,6 +30,25 @@ app.get('/docs.json', (req, res) => {
   res.setHeader('Content-Type', 'application/json');
   res.send(swaggerSpec);
 });
+
+app.use(
+  cors({
+    origin(origin, callback) {
+      // Allow requests with no origin (Supertest, curl, server-to-server)
+      if (!origin) {
+        return callback(null, true);
+      }
+
+      // If CORS_ORIGIN is not set, allow origin; otherwise match allowed list
+      if (allowedOrigins.length === 0 || allowedOrigins.includes(origin)) {
+        return callback(null, true);
+      }
+
+      return callback(null, false);
+    },
+    credentials: true,
+  })
+);
 
 app.use('/uploads', express.static(path.resolve(process.cwd(), 'uploads')));
 app.use('/auth', authRoutes);
